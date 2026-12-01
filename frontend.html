@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Printrobot · Закупки печати</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#202720;font:16px/1.5 Inter,Arial,sans-serif}header{background:#1b302c;color:white;padding:16px max(5vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header strong{font:700 23px/1.1 Georgia,serif}header label{font-size:14px}header select{margin-left:8px}main{max-width:1080px;margin:auto;padding:36px 22px 72px}button,input,textarea,select{font:inherit}button,select,input,textarea{border:1px solid #87958a;border-radius:6px;padding:8px 12px;background:white;color:#1b302c}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b65c19;outline-offset:2px}.primary{background:#15584c;color:white;border-color:#15584c}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.actions{display:flex;gap:10px;flex-wrap:wrap}h1{font:normal clamp(32px,5vw,54px)/1.08 Georgia,serif;margin:22px 0}h2{font-size:20px;margin:6px 0 16px}article,form{background:white;border:1px solid #d5dad3;border-radius:10px;padding:20px;margin:12px 0}.meta,small{color:#536257}.tag{display:inline-block;background:#e6eee7;border-radius:20px;padding:3px 11px;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}textarea{width:100%;min-height:84px}form label{display:block;margin:12px 0}form input:not([type=checkbox]){width:100%}p{overflow-wrap:anywhere}button:disabled{opacity:.55;cursor:default}#notice{color:#185448}article h2{margin-bottom:4px}nav{display:flex;gap:8px;flex-wrap:wrap}nav button[aria-current=page]{border-color:#15584c;background:#dcece3}input[type=search]{max-width:100%}@media(max-width:600px){main{padding:18px 14px}article,form{padding:15px}header{padding:12px}button{min-height:44px}}
+</style></head><body><header><strong>Printrobot</strong><label>Демо-роль <select id="role"><option value="buyer">Заказчик</option><option value="shop">Типография «Лист»</option><option value="ops">Оператор</option></select></label></header><main><nav id="nav" aria-label="Разделы"></nav><div id="view"></div><p id="notice" role="status"></p></main>
+<script>
+const records=[{id:101,title:'Каталоги для выставки',brief:'800 каталогов А5, 48 полос и обложка, 4+4. Макет готов.',qty:800,deadline:'2027-03-12',file:'Каталог-v2.pdf',status:'Предложение получено',price:48000,date:'2027-03-11',approved:false,question:''}];
+let role='buyer',page='list',selected=101,query='';
+const menus={buyer:{list:'Мои закупки',files:'Макеты',shops:'Мои типографии'},shop:{list:'Входящие',orders:'Заказы'},ops:{list:'Очередь уточнений'}};
+const view=document.querySelector('#view'), nav=document.querySelector('#nav'), notice=document.querySelector('#notice');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=x=>Number(x).toLocaleString('ru-RU')+' ₽';
+const button=(act,label,primary=false)=>'<button type="button" data-act="'+act+'" class="'+(primary?'primary':'')+'">'+esc(label)+'</button>';
+const current=()=>records.find(r=>r.id===selected);
+const visible=r=>role==='buyer'||(role==='ops'?r.status==='Нужно уточнение':!['Черновик','Нужно уточнение'].includes(r.status));
+function list(){
+ const orders=page==='orders';
+ const rows=records.filter(r=>visible(r)&&(!orders||r.status==='Заказ подтверждён')&&r.title.toLowerCase().includes(query.toLowerCase()));
+ return '<div class="row"><h1>'+menus[role][page]+'</h1>'+(role==='buyer'?button('new','Создать запрос',true):'')+'</div><label>Поиск по названию <input id="search" type="search" value="'+esc(query)+'"></label><section id="rows">'+(rows.map(r=>'<article class="row"><div><small>№ '+r.id+'</small><h2>'+esc(r.title)+'</h2><span class="tag">'+esc(r.status)+'</span></div>'+button('open-'+r.id,'Открыть')+'</article>').join('')||'<p>Подходящих записей пока нет.</p>')+'</section>';
+}
+function draft(r){
+ return '<h1>'+ (r?'Редактировать запрос':'Новый запрос')+'</h1><form id="draft"><label>Название<input name="title" required value="'+esc(r?.title)+'"></label><label>Исходное обращение<textarea required name="brief">'+esc(r?.brief)+'</textarea></label><div class="grid"><label>Тираж, шт.<input name="qty" type="number" min="1" step="1" required value="'+esc(r?.qty)+'"></label><label>Получить к дате<input required name="deadline" type="date" value="'+esc(r?.deadline)+'"></label></div><label>Имя макета для демонстрации<input name="file" value="'+esc(r?.file)+'"></label><p class="meta">В демо параметры вводятся вручную. Файл остаётся на вашем устройстве.</p><button class="primary">Проверить карточку</button></form>';
+}
+function detail(r){
+ let content='<small>Запрос № '+r.id+'</small><h1>'+esc(r.title)+'</h1><span class="tag">'+esc(r.status)+'</span><article><h2>Задание</h2><p>'+esc(r.brief)+'</p><p>Тираж: '+r.qty+' шт. · Получение до '+esc(r.deadline)+'</p><p>Макет: '+esc(r.file||'Ожидается')+'</p></article>';
+ if(r.question)content+='<article><h2>Уточнение</h2><p>'+esc(r.question)+'</p></article>';
+ if(r.price)content+='<article><h2>Предложение типографии «Лист»</h2><p><strong>'+money(r.price)+'</strong> за тираж с доставкой · получение '+esc(r.date)+'</p>'+(r.date>r.deadline?'<p>Получение позже требуемой даты. Запросите новый срок.</p>':'')+'</article>';
+ if(role==='buyer'){
+ if(r.status==='Черновик')content+='<article><h2>Получатель</h2><p>Типография «Лист» получит задание и указанный макет. Адресная закупка.</p><div class="actions">'+button('edit','Исправить')+button('escalate','Передать оператору')+button('send','Подтвердить ТЗ и отправить',true)+'</div></article>';
+ if(r.status==='Предложение получено') content+=(r.date<=r.deadline?button('choose','Выбрать предложение',true):button('negotiate','Запросить другой срок'));
+ if(r.status==='Заказ подтверждён')content+='<article><h2>Согласование в печать</h2><p>'+esc(r.approved?'Утверждён файл '+r.file:'Ожидается согласование файла')+'</p><div class="actions">'+(r.file&&!r.approved?button('approve','Утвердить '+r.file,true):'')+button('repeat','Повторить с изменениями')+'</div></article>';
+ }else if(role==='shop'){
+ if(r.status==='Запрос отправлен')content+='<form id="quote"><h2>Расчёт</h2><label>Цена тиража с доставкой, ₽<input name="price" type="number" min="0.01" step=".01" required></label><label>Дата получения<input name="date" type="date" required></label><button class="primary">Отправить предложение</button></form>';
+ if(r.status==='Ожидает подтверждения')content+=button('confirm','Подтвердить заказ',true);
+ }else if(r.status==='Нужно уточнение')content+='<form id="clarify"><label>Какой параметр клиенту нужно уточнить?<textarea name="question" required></textarea></label><button class="primary">Вернуть клиенту с вопросом</button></form>';
+ return content;
+}
+function render(){
+ nav.innerHTML=Object.entries(menus[role]).map(([k,v])=>'<button type="button" data-page="'+k+'" '+(page===k?'aria-current="page"':'')+'>'+v+'</button>').join('');
+ const r=current();
+ if(page==='new'||page==='edit')view.innerHTML=draft(page==='edit'?r:null);
+ else if(page==='detail'&&r&&visible(r))view.innerHTML=detail(r);
+ else if(page==='files')view.innerHTML='<h1>Макеты</h1>'+records.filter(x=>x.file).map(x=>'<article><h2>'+esc(x.file)+'</h2><p>'+esc(x.title)+' · '+(x.approved?'Утверждён в печать':'Без утверждения')+'</p>'+button('open-'+x.id,'К карточке')+'</article>').join('');
+ else if(page==='shops')view.innerHTML='<h1>Мои типографии</h1><article><h2>Типография «Лист»</h2><p>Листовая печать · каталоги, визитки и плакаты</p>'+button('new','Запросить расчёт')+'</article>';
+ else view.innerHTML=list();
+}
+function navigate(p){page=p;query='';notice.textContent='';render()}
+document.querySelector('#role').onchange=e=>{role=e.target.value;navigate('list')};
+document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;const tmp=document.createElement('div');tmp.innerHTML=list();document.querySelector('#rows').innerHTML=tmp.querySelector('#rows').innerHTML}});
+document.addEventListener('click',e=>{
+ const a=e.target.dataset.act,p=e.target.dataset.page;if(p){navigate(p);return}if(!a)return;
+ const r=current();if(a.startsWith('open-')){selected=Number(a.slice(5));navigate('detail');return}
+ if(a==='new'||a==='edit'){navigate(a);return}
+ if(a==='repeat'){const copy={...r,id:Math.max(...records.map(x=>x.id))+1,title:r.title+' · повтор',status:'Черновик',price:null,date:'',approved:false,deadline:'',question:''};records.unshift(copy);selected=copy.id;navigate('edit');return}
+ const transitions={send:'Запрос отправлен',escalate:'Нужно уточнение',choose:'Ожидает подтверждения',confirm:'Заказ подтверждён',negotiate:'Запрос отправлен'};
+ if(a==='approve')r.approved=true;else if(transitions[a]){r.status=transitions[a];if(a==='negotiate'){r.question='Клиент запросил получение к '+r.deadline;r.price=null}}
+ navigate('detail');notice.textContent='Изменения сохранены в демо.';
+});
+document.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);let r=current();
+ if(e.target.id==='draft'){if(page==='new'){r={id:Math.max(...records.map(x=>x.id))+1,status:'Черновик',approved:false};records.unshift(r);selected=r.id}Object.assign(r,{title:f.get('title'),brief:f.get('brief'),qty:Number(f.get('qty')),deadline:f.get('deadline'),file:f.get('file'),question:''})}
+ if(e.target.id==='quote')Object.assign(r,{price:Number(f.get('price')),date:f.get('date'),status:'Предложение получено'});
+ if(e.target.id==='clarify')Object.assign(r,{question:f.get('question'),status:'Черновик'});
+ navigate(role==='ops'?'list':'detail');
+});render();
+</script></body></html>
