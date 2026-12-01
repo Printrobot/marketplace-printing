@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Найти типографию для заказа печати — Printrobot</title>
+<meta name="description" content="Опишите задачу на печать и приложите макеты. Оставьте запрос на подбор типографии без регистрации.">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#4e6259;--line:#ccd8d1;--paper:#f4f6f1;--green:#184e3e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);background:#fff}
+.bar,main{max-width:1120px;margin:auto;padding-inline:24px}
+.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.05em}.brand span{color:#22634f}
+small,.hint{color:var(--muted);font-size:14px}
+main{padding-block:58px 68px;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);gap:clamp(28px,6vw,88px);align-items:start}
+h1{font:400 clamp(42px,5.4vw,70px)/.99 Georgia,serif;letter-spacing:-.045em;margin:12px 0 24px}
+.intro>p{max-width:34ch;color:var(--muted);font-size:18px}
+details{margin-top:30px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:650}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(19px,4vw,36px);box-shadow:0 12px 36px #152b2010;min-width:0}
+h2{font-size:25px;line-height:1.2;margin:0 0 12px}h3{font-size:17px}
+label,.label{display:block;font-weight:650;margin-top:19px}
+input,textarea,button{font:inherit}input,textarea{width:100%;margin-top:6px;border:1px solid #879c90;border-radius:8px;padding:11px;color:inherit;background:#fff}textarea{min-height:135px;resize:vertical}
+:focus-visible{outline:3px solid #217051;outline-offset:3px}
+[aria-invalid=true]{border-color:#a92b23}.error{color:#a12720;margin:6px 0 0;font-size:14px}.hint{margin:5px 0}
+button{color:#fff;background:var(--green);border:1px solid var(--green);border-radius:8px;cursor:pointer;padding:11px 16px;font-weight:650;min-height:44px}
+button:disabled{opacity:.6;cursor:wait}.quiet{background:#fff;color:var(--green);border-color:var(--line)}
+#files{list-style:none;padding:0;margin:8px 0 0}#files li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+#files button{padding:5px 9px}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+#receipt p,#receipt li{overflow-wrap:anywhere}.description{white-space:pre-wrap}
+[hidden]{display:none!important}
+@media(max-width:760px){main{grid-template-columns:1fr;padding-block:26px 40px;gap:23px}.bar,main{padding-inline:16px}.intro>p{margin-bottom:0}details{margin-top:16px}h1{margin-top:3px;margin-bottom:12px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">Print<span>robot</span></div><small>Демо маркетплейса</small></div></header>
+<main>
+<section class="intro" aria-labelledby="heading">
+<h1 id="heading">Найдите типографию для вашего заказа</h1>
+<p>Опишите, что нужно напечатать, и приложите материалы, если они уже есть. Начать можно без регистрации.</p>
+<details><summary>Что указать в запросе</summary><p>Если знаете, укажите вид продукции, тираж, город и дату получения. Например, «Нужно 300 каталогов А5 с доставкой в Казань к 15 марта».</p></details>
+</section>
+<section class="panel" aria-labelledby="form-title">
+<form id="request" novalidate>
+<h2 id="form-title">Запрос на печать</h2>
+<p class="hint">В демо запрос сохраняется в этом браузере.</p>
+<label for="brief">Что нужно напечатать?</label>
+<textarea id="brief" name="brief" required maxlength="6000" aria-describedby="brief-error" placeholder="Например, нужны каталоги для выставки. Макет в PDF."></textarea>
+<p id="brief-error" class="error" hidden></p>
+<label for="attachments">Макеты и спецификации <small>по желанию</small></label>
+<input id="attachments" type="file" multiple aria-describedby="file-hint file-error">
+<p id="file-hint" class="hint">До 5 файлов, не больше 10 МБ каждый.</p>
+<p id="file-error" class="error" role="alert" hidden></p>
+<ul id="files"></ul>
+<label for="email">Электронная почта для ответа</label>
+<input id="email" name="email" required type="email" maxlength="254" autocomplete="email" aria-describedby="email-error" placeholder="name@company.ru">
+<p id="email-error" class="error" hidden></p>
+<div class="actions"><button id="submit" type="submit">Отправить запрос</button><small id="draft-status" role="status"></small></div>
+<p id="submit-error" class="error" role="alert" hidden></p>
+</form>
+<section id="receipt" aria-labelledby="receipt-title" hidden>
+<h2 id="receipt-title" tabindex="-1">Запрос сохранён</h2>
+<p id="reference"></p>
+<p class="hint">Это подтверждение в демо. Запрос хранится в этом браузере.</p>
+<h3>Описание заказа</h3><p class="description" id="saved-brief"></p>
+<h3>Почта для ответа</h3><p id="saved-email"></p>
+<h3>Вложения</h3><ul id="saved-files"></ul>
+<button class="quiet" id="new" type="button">Создать новый запрос</button>
+</section>
+</section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const form = byId('request');
+const brief = byId('brief');
+const email = byId('email');
+const input = byId('attachments');
+const submit = byId('submit');
+const MAX_FILES = 5;
+const MAX_SIZE = 10 * 1024 * 1024;
+let attachments = [];
+let busy = false;
+
+const db = new Promise((resolve, reject) => {
+  const opening = indexedDB.open('printrobot-intake-v1', 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore('intake');
+  opening.onsuccess = () => resolve(opening.result);
+  opening.onerror = () => reject(opening.error);
+});
+
+async function transact(mode, operation) {
+  const connection = await db;
+  return new Promise((resolve, reject) => {
+    const transaction = connection.transaction('intake', mode);
+    const request = operation(transaction.objectStore('intake'));
+    transaction.oncomplete = () => resolve(request?.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+function message(id, text) {
+  const element = byId(id);
+  element.textContent = text;
+  element.hidden = !text;
+}
+
+function fieldError(field, error) {
+  message(field.id + '-error', error);
+  field.setAttribute('aria-invalid', String(Boolean(error)));
+}
+
+function renderFiles() {
+  byId('files').replaceChildren(...attachments.map((file, index) => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = file.name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'quiet';
+    remove.textContent = 'Удалить';
+    remove.setAttribute('aria-label', 'Удалить файл ' + file.name);
+    remove.onclick = () => {
+      if (busy) return;
+      attachments.splice(index, 1);
+      message('file-error', '');
+      renderFiles();
+      input.focus();
+      saveDraft();
+    };
+    item.append(name, remove);
+    return item;
+  }));
+}
+
+async function saveDraft() {
+  if (busy) return;
+  const draft = {brief: brief.value, email: email.value, files: [...attachments]};
+  try {
+    await transact('readwrite', store => store.put(draft, 'draft'));
+    byId('draft-status').textContent = 'Черновик сохранён';
+  } catch {
+    byId('draft-status').textContent = 'Черновик пока не сохранился';
+  }
+}
+
+input.addEventListener('change', () => {
+  const skipped = [];
+  for (const file of input.files) {
+    if (attachments.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) continue;
+    if (file.size > MAX_SIZE || !file.size || attachments.length >= MAX_FILES) {
+      skipped.push(file.name);
+      continue;
+    }
+    attachments.push(file);
+  }
+  input.value = '';
+  message('file-error', skipped.length ? 'Файлы пропущены. Проверьте размер и число вложений. ' + skipped.join(', ') : '');
+  renderFiles();
+  saveDraft();
+});
+
+for (const field of [brief, email]) {
+  field.addEventListener('input', () => {
+    fieldError(field, '');
+    saveDraft();
+  });
+}
+
+function showReceipt(record) {
+  form.hidden = true;
+  byId('receipt').hidden = false;
+  byId('reference').textContent = 'Номер запроса ' + record.id;
+  byId('saved-brief').textContent = record.brief;
+  byId('saved-email').textContent = record.email;
+  byId('saved-files').replaceChildren(...(record.files.length ? record.files.map(file => file.name) : ['Без вложений']).map(name => {
+    const row = document.createElement('li');
+    row.textContent = name;
+    return row;
+  }));
+  byId('receipt-title').focus();
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy) return;
+  const briefError = brief.value.trim() ? '' : 'Добавьте описание заказа.';
+  const emailError = email.validity.valid ? '' : 'Введите действующий адрес электронной почты.';
+  fieldError(brief, briefError);
+  fieldError(email, emailError);
+  if (briefError || emailError) {
+    (briefError ? brief : email).focus();
+    return;
+  }
+  busy = true;
+  submit.disabled = true;
+  brief.readOnly = email.readOnly = input.disabled = true;
+  submit.textContent = 'Сохраняем запрос…';
+  message('submit-error', '');
+  const record = {
+    id: 'PR-' + crypto.getRandomValues(new Uint32Array(2)).join('-'),
+    brief: brief.value.trim(), email: email.value.trim(), files: [...attachments]
+  };
+  try {
+    await transact('readwrite', store => {
+      store.put(record, 'receipt');
+      store.delete('draft');
+    });
+    showReceipt(record);
+  } catch {
+    message('submit-error', 'Запрос не сохранился. Данные остались в форме. Повторите попытку.');
+  } finally {
+    busy = false;
+    submit.disabled = false;
+    brief.readOnly = email.readOnly = input.disabled = false;
+    submit.textContent = 'Отправить запрос';
+  }
+});
+
+byId('new').addEventListener('click', () => {
+  form.reset();
+  attachments = [];
+  byId('draft-status').textContent = '';
+  message('file-error', '');
+  renderFiles();
+  byId('receipt').hidden = true;
+  form.hidden = false;
+  brief.focus();
+  saveDraft();
+});
+
+async function restore() {
+  try {
+    const draft = await transact('readonly', store => store.get('draft'));
+    if (draft) {
+      brief.value = draft.brief;
+      email.value = draft.email;
+      attachments = draft.files;
+      renderFiles();
+    } else {
+      const receipt = await transact('readonly', store => store.get('receipt'));
+      if (receipt) showReceipt(receipt);
+    }
+  } catch {
+    byId('draft-status').textContent = 'Хранение в браузере недоступно';
+  }
+}
+form.inert = true;
+restore().finally(() => { form.inert = false; });
+</script>
+</body>
+</html>
