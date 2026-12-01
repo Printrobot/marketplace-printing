@@ -31,6 +31,11 @@ button:disabled{opacity:.6;cursor:wait}.quiet{background:#fff;color:var(--green)
 #receipt p,#receipt li{overflow-wrap:anywhere}.description{white-space:pre-wrap}
 [hidden]{display:none!important}
 @media(max-width:760px){main{grid-template-columns:1fr;padding-block:26px 40px;gap:23px}.bar,main{padding-inline:16px}.intro>p{margin-bottom:0}details{margin-top:16px}h1{margin-top:3px;margin-bottom:12px}}
+#review .position{border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0;min-width:0}
+#review select{font:inherit;width:100%;margin-top:5px;padding:9px;border:1px solid #879c90;border-radius:8px;background:#fff;color:inherit}
+#review .position>button{margin-top:12px}
+#review .remove-position{background:#fff;color:var(--green);border-color:var(--line)}
+#review-source,#spec-summary{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -66,7 +71,33 @@ button:disabled{opacity:.6;cursor:wait}.quiet{background:#fff;color:var(--green)
 <h3>Описание заказа</h3><p class="description" id="saved-brief"></p>
 <h3>Почта для ответа</h3><p id="saved-email"></p>
 <h3>Вложения</h3><ul id="saved-files"></ul>
+<div class="actions">
+<button id="open-review" type="button">Уточнить параметры</button>
 <button class="quiet" id="new" type="button">Создать новый запрос</button>
+</div>
+</section>
+<section id="review" aria-labelledby="review-title" hidden>
+<h2 id="review-title" tabindex="-1">Уточните параметры заказа</h2>
+<p class="hint">Демо ищет совпадения в тексте. Проверьте найденное и дополните ТЗ. Вложения доступны как материалы заказа.</p>
+<details><summary>Исходное обращение и файлы</summary><p id="review-source"></p><ul id="review-files"></ul></details>
+<form id="spec">
+<div id="positions"></div>
+<button class="quiet" type="button" id="add-position">Добавить изделие</button>
+<label for="delivery-place">Где получить заказ?</label>
+<input id="delivery-place" maxlength="160" required placeholder="Казань, доставка или самовывоз">
+<label for="delivery-time">Когда нужен заказ?</label>
+<select id="delivery-time" required><option value="">Выберите условие</option><option value="date">К определённой дате</option><option value="flexible">Ближайшая возможная дата</option></select>
+<label for="required-date" id="date-label" hidden>Дата получения</label>
+<input type="date" id="required-date" hidden>
+<div class="actions"><button type="submit">Проверить ТЗ</button><button type="button" class="quiet" id="back-receipt">К заявке</button></div>
+</form>
+<p id="review-status" class="hint" role="status"></p>
+<p id="review-error" class="error" role="alert" hidden></p>
+<section id="spec-preview" hidden aria-labelledby="spec-title">
+<h3 id="spec-title" tabindex="-1">Проверьте перед подтверждением</h3>
+<p id="spec-summary"></p>
+<div class="actions"><button id="confirm-spec" type="button">Подтвердить ТЗ</button><button class="quiet" id="edit-spec" type="button">Редактировать</button><button class="quiet" id="preview-back" type="button" hidden>К заявке</button></div>
+</section>
 </section>
 </section>
 </main>
@@ -168,6 +199,8 @@ for (const field of [brief, email]) {
 }
 
 function showReceipt(record) {
+  activeRecord = record;
+  byId('open-review').textContent = 'Уточнить или открыть ТЗ';
   form.hidden = true;
   byId('receipt').hidden = false;
   byId('reference').textContent = 'Номер запроса ' + record.id;
@@ -245,6 +278,240 @@ async function restore() {
     byId('draft-status').textContent = 'Хранение в браузере недоступно';
   }
 }
+
+const products = [
+  {pattern:/каталог[а-яё]*/iu, label:'Каталоги', question:'Укажите полосность, цветность, пожелания по скреплению и бумаге.'},
+  {pattern:/плакат[а-яё]*/iu, label:'Плакаты', question:'Укажите формат, где будут размещены плакаты и нужна ли отделка.'},
+  {pattern:/визит(?:к[а-яё]*|ок)/iu, label:'Визитки', question:'Укажите формат, стороны печати и распределение по макетам.'},
+  {pattern:/пакет[а-яё]*/iu, label:'Пакеты', question:'Что положат внутрь, каковы размеры и вес содержимого? Укажите пожелания к нанесению и ручкам.'}
+];
+const specForm = byId('spec');
+let activeRecord;
+let confirmedSpec;
+let pageSaving = false;
+
+function emptyPosition(name = '', evidence = '', runs = '') {
+  return {name, evidence, runs, requirements:'', material:'', materialNote:''};
+}
+
+function extract(text) {
+  const found = products.flatMap(product => {
+    const source = text.match(product.pattern);
+    return source ? [emptyPosition(product.label, source[0])] : [];
+  });
+  const explicitRuns = [...text.matchAll(/(?:^|[^\d])([1-9]\d{0,7})\s*шт(?:\.|\s|$)/giu)];
+  const uncertain = /\b\d[ \u00a0\u202f]\d{3}|\d\s*(?:или|и|\/|–|-)\s*\d|(?:тыс|миллион)/iu.test(text);
+  if (found.length === 1 && explicitRuns.length === 1 && !uncertain) {
+    found[0].runs = explicitRuns[0][1];
+    found[0].evidence += ' · ' + explicitRuns[0][0].trim();
+  }
+  return {positions:found.length ? found : [emptyPosition()], place:'', time:'', date:''};
+}
+
+function addPosition(position) {
+  const box = document.createElement('fieldset');
+  box.className = 'position';
+  box.innerHTML = `<legend>Изделие</legend>
+    <p class="hint evidence" hidden></p>
+    <label>Название<input name="product" required maxlength="120"></label>
+    <label>Тиражи на выбор, шт.<input name="runs" required maxlength="100" placeholder="Например, 500 или 500, 1000"></label>
+    <p class="hint">Укажите тиражи через запятую, если хотите сравнить несколько вариантов одного изделия.</p>
+    <label>Параметры для расчёта<textarea name="requirements" required maxlength="2000"></textarea></label>
+    <p class="hint product-help"></p>
+    <label>Материал<select name="material" required>
+      <option value="">Выберите</option><option value="given">Укажу материал</option>
+      <option value="supplier">Пусть предложит типография</option><option value="na">Не требуется</option>
+    </select></label>
+    <label class="material-note">Материал или пожелания<input name="materialNote" maxlength="240"></label>
+    <button class="remove-position" type="button">Удалить изделие</button>`;
+  const field = name => box.querySelector('[name="'+name+'"]');
+  field('product').value = position.name;
+  for (const name of ['runs','requirements','material','materialNote']) field(name).value = position[name];
+  box.dataset.evidence = position.evidence;
+  const evidence = box.querySelector('.evidence');
+  evidence.textContent = position.evidence ? 'В исходном тексте найдено «' + position.evidence + '»' : '';
+  evidence.hidden = !position.evidence;
+  const updateProduct = () => {
+    const name = field('product').value;
+    box.querySelector('.product-help').textContent = products.find(p => p.pattern.test(name))?.question
+      || 'Укажите размер, назначение и обязательные требования, если они известны.';
+  };
+  const updateMaterial = () => {
+    box.querySelector('.material-note').hidden = !field('material').value || field('material').value === 'na';
+    field('materialNote').required = field('material').value === 'given';
+  };
+  field('product').oninput = () => {
+    box.dataset.evidence = '';
+    evidence.hidden = true;
+    updateProduct();
+  };
+  field('runs').oninput = () => {
+    box.dataset.evidence = '';
+    evidence.hidden = true;
+    field('runs').setCustomValidity('');
+  };
+  field('material').onchange = updateMaterial;
+  box.querySelector('button').onclick = () => {
+    if (byId('positions').children.length === 1) return;
+    box.remove();
+    syncRemove();
+    byId('add-position').focus();
+    saveReview();
+  };
+  updateProduct();
+  updateMaterial();
+  byId('positions').append(box);
+  syncRemove();
+}
+
+function syncRemove() {
+  const rows = [...byId('positions').children];
+  for (const row of rows) row.querySelector('button').disabled = rows.length === 1;
+}
+
+function readSpec() {
+  const positions = [...byId('positions').children].map(box => {
+    const field = name => box.querySelector('[name="'+name+'"]');
+    return {...emptyPosition(field('product').value, box.dataset.evidence, field('runs').value),
+      requirements:field('requirements').value, material:field('material').value, materialNote:field('materialNote').value};
+  });
+  return {positions, place:byId('delivery-place').value, time:byId('delivery-time').value,
+    date:byId('delivery-time').value === 'date' ? byId('required-date').value : ''};
+}
+
+function dateMode() {
+  const enabled = byId('delivery-time').value === 'date';
+  byId('required-date').required = enabled;
+  byId('required-date').hidden = byId('date-label').hidden = !enabled;
+}
+
+async function saveReview() {
+  const recordId = activeRecord.id;
+  const data = readSpec();
+  try {
+    await transact('readwrite', store => store.put(data, recordId + '-working'));
+    byId('review-status').textContent = 'Уточнения сохранены';
+  } catch {
+    byId('review-status').textContent = 'Уточнения пока не сохранились';
+  }
+}
+
+function showPreview(data, confirmed) {
+  const choices = {supplier:'Предложит типография', given:'Указан заказчиком', na:'Не требуется'};
+  const rows = data.positions.map(p => p.name.trim() + ' · ' + p.runs.trim() + ' шт.\n' +
+    p.requirements.trim() + '\nМатериал — ' + choices[p.material] +
+    (p.material !== 'na' && p.materialNote.trim() ? ' · ' + p.materialNote.trim() : ''));
+  rows.push('Получение — ' + data.place.trim() + ' · ' + (data.date || 'ближайшая возможная дата'));
+  byId('spec-summary').textContent = rows.join('\n\n');
+  specForm.hidden = true;
+  byId('spec-preview').hidden = false;
+  byId('spec-title').textContent = confirmed ? 'ТЗ подтверждено' : 'Проверьте перед подтверждением';
+  byId('confirm-spec').hidden = byId('edit-spec').hidden = confirmed;
+  byId('preview-back').hidden = !confirmed;
+  byId('spec-title').focus();
+}
+
+async function openReview() {
+  if (pageSaving) return;
+  pageSaving = true;
+  byId('open-review').disabled = byId('new').disabled = true;
+  try {
+    confirmedSpec = await transact('readonly', store => store.get(activeRecord.id + '-confirmed'));
+    const data = confirmedSpec || await transact('readonly', store => store.get(activeRecord.id + '-working'))
+      || extract(activeRecord.brief);
+    byId('receipt').hidden = true;
+    byId('review').hidden = false;
+    message('review-error', '');
+    byId('review-status').textContent = '';
+    byId('review-source').textContent = activeRecord.brief;
+    byId('review-files').replaceChildren(...activeRecord.files.map(file => {
+      const row = document.createElement('li');
+      row.textContent = file.name;
+      return row;
+    }));
+    byId('positions').replaceChildren();
+    data.positions.forEach(addPosition);
+    byId('delivery-place').value = data.place;
+    byId('delivery-time').value = data.time;
+    byId('required-date').value = data.date;
+    dateMode();
+    editSpec();
+    if (confirmedSpec) showPreview(data, true);
+  } catch {
+    byId('reference').textContent = 'Номер запроса ' + activeRecord.id + ' · Не удалось открыть ТЗ. Повторите попытку.';
+  } finally {
+    byId('open-review').disabled = byId('new').disabled = false;
+    pageSaving = false;
+  }
+}
+
+function editSpec() {
+  message('review-error', '');
+  specForm.hidden = false;
+  byId('spec-preview').hidden = true;
+  byId('review-title').focus();
+}
+
+function backReceipt() {
+  byId('review').hidden = true;
+  showReceipt(activeRecord);
+}
+
+byId('open-review').onclick = openReview;
+byId('back-receipt').onclick = backReceipt;
+byId('preview-back').onclick = backReceipt;
+byId('edit-spec').onclick = editSpec;
+byId('add-position').onclick = () => {
+  addPosition(emptyPosition());
+  byId('positions').lastElementChild.querySelector('input').focus();
+  saveReview();
+};
+byId('delivery-time').onchange = dateMode;
+specForm.oninput = saveReview;
+
+specForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const data = readSpec();
+  for (const [index, position] of data.positions.entries()) {
+    const box = byId('positions').children[index];
+    const runs = box.querySelector('[name="runs"]');
+    if (!/^[1-9]\d{0,7}(?:\s*,\s*[1-9]\d{0,7})*\s*$/.test(position.runs.trim())) {
+      runs.setCustomValidity('Введите положительные целые тиражи через запятую.');
+      runs.reportValidity();
+      return;
+    }
+  }
+  const meaningfulFields = specForm.querySelectorAll('[name="product"], [name="requirements"], [name="materialNote"]:required, #delivery-place');
+  for (const field of meaningfulFields) {
+    if (!field.value.trim()) {
+      message('review-error', 'Заполните отмеченное поле.');
+      field.focus();
+      return;
+    }
+  }
+  message('review-error', '');
+  showPreview(data, false);
+});
+
+byId('confirm-spec').onclick = async () => {
+  if (pageSaving) return;
+  pageSaving = true;
+  byId('confirm-spec').disabled = byId('edit-spec').disabled = true;
+  message('review-error', '');
+  const data = readSpec();
+  try {
+    await transact('readwrite', store => store.put({...data, confirmedAt:new Date().toISOString()}, activeRecord.id + '-confirmed'));
+    confirmedSpec = data;
+    byId('review-status').textContent = 'Подтверждённое ТЗ сохранено в браузере.';
+    showPreview(data, true);
+  } catch {
+    message('review-error', 'Не удалось сохранить ТЗ. Повторите подтверждение.');
+  } finally {
+    pageSaving = false;
+    byId('confirm-spec').disabled = byId('edit-spec').disabled = false;
+  }
+};
+
 form.inert = true;
 restore().finally(() => { form.inert = false; });
 </script>
