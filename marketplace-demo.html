@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Найти типографию для заказа печати — Printrobot</title>
+<meta name="description" content="Опишите задачу на печать и приложите макеты. Оставьте запрос на подбор типографии без регистрации.">
+<style>
+:root{color-scheme:light;--ink:#17231f;--muted:#4e6259;--line:#ccd8d1;--paper:#f4f6f1;--green:#184e3e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);background:#fff}
+.bar,main{max-width:1120px;margin:auto;padding-inline:24px}
+.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.05em}.brand span{color:#22634f}
+small,.hint{color:var(--muted);font-size:14px}
+main{padding-block:58px 68px;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);gap:clamp(28px,6vw,88px);align-items:start}
+h1{font:400 clamp(42px,5.4vw,70px)/.99 Georgia,serif;letter-spacing:-.045em;margin:12px 0 24px}
+.intro>p{max-width:34ch;color:var(--muted);font-size:18px}
+details{margin-top:30px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:650}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(19px,4vw,36px);box-shadow:0 12px 36px #152b2010;min-width:0}
+h2{font-size:25px;line-height:1.2;margin:0 0 12px}h3{font-size:17px}
+label,.label{display:block;font-weight:650;margin-top:19px}
+input,textarea,button{font:inherit}input,textarea{width:100%;margin-top:6px;border:1px solid #879c90;border-radius:8px;padding:11px;color:inherit;background:#fff}textarea{min-height:135px;resize:vertical}
+:focus-visible{outline:3px solid #217051;outline-offset:3px}
+[aria-invalid=true]{border-color:#a92b23}.error{color:#a12720;margin:6px 0 0;font-size:14px}.hint{margin:5px 0}
+button{color:#fff;background:var(--green);border:1px solid var(--green);border-radius:8px;cursor:pointer;padding:11px 16px;font-weight:650;min-height:44px}
+button:disabled{opacity:.6;cursor:wait}.quiet{background:#fff;color:var(--green);border-color:var(--line)}
+#files{list-style:none;padding:0;margin:8px 0 0}#files li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+#files button{padding:5px 9px}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+#receipt p,#receipt li{overflow-wrap:anywhere}.description{white-space:pre-wrap}
+[hidden]{display:none!important}
+@media(max-width:760px){main{grid-template-columns:1fr;padding-block:26px 40px;gap:23px}.bar,main{padding-inline:16px}.intro>p{margin-bottom:0}details{margin-top:16px}h1{margin-top:3px;margin-bottom:12px}}
+#review .position{border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0;min-width:0}
+#review select{font:inherit;width:100%;margin-top:5px;padding:9px;border:1px solid #879c90;border-radius:8px;background:#fff;color:inherit}
+#review .position>button{margin-top:12px}
+#review .remove-position{background:#fff;color:var(--green);border-color:var(--line)}
+#review-source,#spec-summary{white-space:pre-wrap;overflow-wrap:anywhere}
+#suppliers article{border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+#suppliers h3{margin:0 0 6px}
+#suppliers .check{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin:8px 0;overflow-wrap:anywhere}
+#suppliers input[type=checkbox]{width:auto;margin:5px 0 0}
+#supplier-summary{white-space:pre-wrap;overflow-wrap:anywhere}
+body.working main{grid-template-columns:1fr;padding-block:26px}body.working .intro{display:none}
+.workbar,#work-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.workbar label{margin:0}select{font:inherit;padding:8px;border:1px solid #879c90;border-radius:8px;background:#fff;color:inherit}
+#work-view article{border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+#work-view h3{margin:0 0 8px}#work-view ul{padding-inline-start:24px}
+#work-view p,#work-view li{overflow-wrap:anywhere}
+#work-nav [aria-current=page]{background:#e2eee6;border-color:var(--green)}
+#work-view .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px}
+#work-view .total{font-size:23px;font-weight:700}
+@media print{header,.workbar,#work-nav,#work-view button,#work-note{display:none!important}.panel{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">Print<span>robot</span></div><button class="quiet" type="button" id="workspace-open" hidden>Кабинет</button></div></header>
+<main>
+<section class="intro" aria-labelledby="heading">
+<h1 id="heading">Найдите типографию для вашего заказа</h1>
+<p>Опишите, что нужно напечатать, и приложите материалы, если они уже есть. Начать можно без регистрации.</p>
+<div class="actions"><button type="button" id="seed-form" class="quiet">Заполнить пример</button><button type="button" id="seed-all">Запустить готовое демо</button></div><p id="demo-error" class="error" role="alert" hidden></p>
+<details><summary>Что указать в запросе</summary><p>Если знаете, укажите вид продукции, тираж, город и дату получения. Например, «Нужно 300 каталогов А5 с доставкой в Казань к 15 марта».</p></details>
+</section>
+<section class="panel" aria-labelledby="form-title">
+<form id="request" novalidate>
+<h2 id="form-title">Запрос на печать</h2>
+<p class="hint">В демо запрос сохраняется в этом браузере.</p>
+<label for="brief">Что нужно напечатать?</label>
+<textarea id="brief" name="brief" required maxlength="6000" aria-describedby="brief-error" placeholder="Например, нужны каталоги для выставки. Макет в PDF."></textarea>
+<p id="brief-error" class="error" hidden></p>
+<label for="attachments">Макеты и спецификации <small>по желанию</small></label>
+<input id="attachments" type="file" multiple aria-describedby="file-hint file-error">
+<p id="file-hint" class="hint">До 5 файлов, не больше 10 МБ каждый.</p>
+<p id="file-error" class="error" role="alert" hidden></p>
+<ul id="files"></ul>
+<label for="email">Электронная почта для ответа</label>
+<input id="email" name="email" required type="email" maxlength="254" autocomplete="email" aria-describedby="email-error" placeholder="name@company.ru">
+<p id="email-error" class="error" hidden></p>
+<div class="actions"><button id="submit" type="submit">Отправить запрос</button><small id="draft-status" role="status"></small></div>
+<p id="submit-error" class="error" role="alert" hidden></p>
+</form>
+<section id="receipt" aria-labelledby="receipt-title" hidden>
+<h2 id="receipt-title" tabindex="-1">Запрос сохранён</h2>
+<p id="reference"></p>
+<p class="hint">Это подтверждение в демо. Запрос хранится в этом браузере.</p>
+<h3>Описание заказа</h3><p class="description" id="saved-brief"></p>
+<h3>Почта для ответа</h3><p id="saved-email"></p>
+<h3>Вложения</h3><ul id="saved-files"></ul>
+<div class="actions">
+<button id="open-review" type="button">Уточнить параметры</button>
+<button class="quiet" id="new" type="button">Создать новый запрос</button>
+</div>
+</section>
+<section id="review" aria-labelledby="review-title" hidden>
+<h2 id="review-title" tabindex="-1">Уточните параметры заказа</h2>
+<p class="hint">Демо ищет совпадения в тексте. Проверьте найденное и дополните ТЗ. Вложения доступны как материалы заказа.</p>
+<details><summary>Исходное обращение и файлы</summary><p id="review-source"></p><ul id="review-files"></ul></details>
+<form id="spec">
+<div id="positions"></div>
+<button class="quiet" type="button" id="add-position">Добавить изделие</button>
+<label for="delivery-place">Где получить заказ?</label>
+<input id="delivery-place" maxlength="160" required placeholder="Казань, доставка или самовывоз">
+<label for="delivery-time">Когда нужен заказ?</label>
+<select id="delivery-time" required><option value="">Выберите условие</option><option value="date">К определённой дате</option><option value="flexible">Ближайшая возможная дата</option></select>
+<label for="required-date" id="date-label" hidden>Дата получения</label>
+<input type="date" id="required-date" hidden>
+<div class="actions"><button type="submit">Проверить ТЗ</button><button type="button" class="quiet" id="back-receipt">К заявке</button></div>
+</form>
+<p id="review-status" class="hint" role="status"></p>
+<p id="review-error" class="error" role="alert" hidden></p>
+<section id="spec-preview" hidden aria-labelledby="spec-title">
+<h3 id="spec-title" tabindex="-1">Проверьте перед подтверждением</h3>
+<p id="spec-summary"></p>
+<div class="actions"><button id="confirm-spec" type="button">Подтвердить ТЗ</button><button class="quiet" id="edit-spec" type="button">Редактировать</button><button id="open-suppliers" type="button" hidden>Подобрать типографии</button><button class="quiet" id="preview-back" type="button" hidden>К заявке</button></div>
+</section>
+</section>
+<section id="suppliers" hidden aria-labelledby="supplier-title">
+<h2 id="supplier-title" tabindex="-1">Кому направить запрос?</h2>
+<p class="hint">Каталог содержит демонстрационные профили. Возможность производства и срок уточнит исполнитель.</p>
+<div id="supplier-edit">
+<label class="check"><input type="checkbox" id="allow-split"> Разрешить предложения на отдельные изделия</label>
+<div id="supplier-cards"></div>
+<form id="own-supplier">
+<h3>Пригласить свою типографию</h3>
+<label for="own-email">Почта типографии</label>
+<input id="own-email" type="email" required maxlength="254" placeholder="order@printshop.ru">
+<div class="actions"><button type="submit" class="quiet">Добавить в список</button></div>
+</form>
+</div>
+<section id="supplier-preview" hidden aria-labelledby="supplier-preview-title">
+<h3 id="supplier-preview-title" tabindex="-1"></h3>
+<p id="supplier-summary"></p>
+</section>
+<p id="supplier-error" role="alert" class="error" hidden></p>
+<div class="actions">
+<button type="button" id="preview-suppliers">Проверить отправку</button>
+<button type="button" id="save-suppliers" hidden>Подтвердить получателей</button>
+<button type="button" id="edit-suppliers" class="quiet" hidden>Изменить получателей</button>
+<button type="button" id="back-spec" class="quiet">К ТЗ</button><button id="open-offers" type="button" hidden>Открыть предложения</button>
+</div>
+</section>
+<section id="workspace" hidden aria-labelledby="workspace-title">
+<div class="workbar"><label for="work-role">Демо-роль</label><select id="work-role"><option value="buyer">Заказчик</option><option value="shop">Типография</option><option value="operator">Оператор</option></select><button id="workspace-back" class="quiet" type="button">К исходной заявке</button></div>
+<nav id="work-nav" aria-label="Разделы кабинета"></nav>
+<h2 id="workspace-title" tabindex="-1"></h2>
+<p id="work-note" class="hint" role="status"></p>
+<div id="work-view"></div>
+</section>
+</section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const form = byId('request');
+const brief = byId('brief');
+const email = byId('email');
+const input = byId('attachments');
+const submit = byId('submit');
+const MAX_FILES = 5;
+const MAX_SIZE = 10 * 1024 * 1024;
+let attachments = [];
+let busy = false;
+
+const db = new Promise((resolve, reject) => {
+  const opening = indexedDB.open('printrobot-intake-v1', 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore('intake');
+  opening.onsuccess = () => resolve(opening.result);
+  opening.onerror = () => reject(opening.error);
+});
+
+async function transact(mode, operation) {
+  const connection = await db;
+  return new Promise((resolve, reject) => {
+    const transaction = connection.transaction('intake', mode);
+    const request = operation(transaction.objectStore('intake'));
+    transaction.oncomplete = () => resolve(request?.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+function message(id, text) {
+  const element = byId(id);
+  element.textContent = text;
+  element.hidden = !text;
+}
+
+function fieldError(field, error) {
+  message(field.id + '-error', error);
+  field.setAttribute('aria-invalid', String(Boolean(error)));
+}
+
+function renderFiles() {
+  byId('files').replaceChildren(...attachments.map((file, index) => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = file.name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'quiet';
+    remove.textContent = 'Удалить';
+    remove.setAttribute('aria-label', 'Удалить файл ' + file.name);
+    remove.onclick = () => {
+      if (busy) return;
+      attachments.splice(index, 1);
+      message('file-error', '');
+      renderFiles();
+      input.focus();
+      saveDraft();
+    };
+    item.append(name, remove);
+    return item;
+  }));
+}
+
+async function saveDraft() {
+  if (busy) return;
+  const draft = {brief: brief.value, email: email.value, files: [...attachments]};
+  try {
+    await transact('readwrite', store => store.put(draft, 'draft'));
+    byId('draft-status').textContent = 'Черновик сохранён';
+  } catch {
+    byId('draft-status').textContent = 'Черновик пока не сохранился';
+  }
+}
+
+input.addEventListener('change', () => {
+  const skipped = [];
+  for (const file of input.files) {
+    if (attachments.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) continue;
+    if (file.size > MAX_SIZE || !file.size || attachments.length >= MAX_FILES) {
+      skipped.push(file.name);
+      continue;
+    }
+    attachments.push(file);
+  }
+  input.value = '';
+  message('file-error', skipped.length ? 'Файлы пропущены. Проверьте размер и число вложений. ' + skipped.join(', ') : '');
+  renderFiles();
+  saveDraft();
+});
+
+for (const field of [brief, email]) {
+  field.addEventListener('input', () => {
+    fieldError(field, '');
+    saveDraft();
+  });
+}
+
+function showReceipt(record) {
+  if (activeRecord?.id !== record.id) {
+    selectedSuppliers.clear();
+    ownSuppliers = [];
+    byId('allow-split').checked = false;
+  }
+  activeRecord = record;
+  byId('workspace-open').hidden = false;
+  byId('open-review').textContent = 'Уточнить или открыть ТЗ';
+  form.hidden = true;
+  byId('receipt').hidden = false;
+  byId('reference').textContent = 'Номер запроса ' + record.id;
+  byId('saved-brief').textContent = record.brief;
+  byId('saved-email').textContent = record.email;
+  byId('saved-files').replaceChildren(...(record.files.length ? record.files.map(file => file.name) : ['Без вложений']).map(name => {
+    const row = document.createElement('li');
+    row.textContent = name;
+    return row;
+  }));
+  byId('receipt-title').focus();
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy) return;
+  const briefError = brief.value.trim() ? '' : 'Добавьте описание заказа.';
+  const emailError = email.validity.valid ? '' : 'Введите действующий адрес электронной почты.';
+  fieldError(brief, briefError);
+  fieldError(email, emailError);
+  if (briefError || emailError) {
+    (briefError ? brief : email).focus();
+    return;
+  }
+  busy = true;
+  submit.disabled = true;
+  brief.readOnly = email.readOnly = input.disabled = true;
+  submit.textContent = 'Сохраняем запрос…';
+  message('submit-error', '');
+  const record = {
+    id: 'PR-' + crypto.getRandomValues(new Uint32Array(2)).join('-'),
+    brief: brief.value.trim(), email: email.value.trim(), files: [...attachments]
+  };
+  try {
+    await transact('readwrite', store => {
+      store.put(record, 'receipt');
+      const sample = fixture();
+      if (record.brief === sample.record.brief && record.email === sample.record.email) {
+        store.put({...sample.spec, confirmedAt:undefined}, record.id + '-working');
+      }
+      store.delete('draft');
+    });
+    showReceipt(record);
+  } catch {
+    message('submit-error', 'Запрос не сохранился. Данные остались в форме. Повторите попытку.');
+  } finally {
+    busy = false;
+    submit.disabled = false;
+    brief.readOnly = email.readOnly = input.disabled = false;
+    submit.textContent = 'Отправить запрос';
+  }
+});
+
+byId('new').addEventListener('click', () => {
+  form.reset();
+  attachments = [];
+  byId('draft-status').textContent = '';
+  message('file-error', '');
+  renderFiles();
+  byId('receipt').hidden = true;
+  form.hidden = false;
+  brief.focus();
+  saveDraft();
+});
+
+async function restore() {
+  try {
+    const draft = await transact('readonly', store => store.get('draft'));
+    if (draft) {
+      brief.value = draft.brief;
+      email.value = draft.email;
+      attachments = draft.files;
+      renderFiles();
+    } else {
+      const receipt = await transact('readonly', store => store.get('receipt'));
+      if (receipt) showReceipt(receipt);
+    }
+  } catch {
+    byId('draft-status').textContent = 'Хранение в браузере недоступно';
+  }
+}
+
+const products = [
+  {pattern:/каталог[а-яё]*/iu, label:'Каталоги', question:'Укажите полосность, цветность, пожелания по скреплению и бумаге.'},
+  {pattern:/плакат[а-яё]*/iu, label:'Плакаты', question:'Укажите формат, где будут размещены плакаты и нужна ли отделка.'},
+  {pattern:/визит(?:к[а-яё]*|ок)/iu, label:'Визитки', question:'Укажите формат, стороны печати и распределение по макетам.'},
+  {pattern:/пакет[а-яё]*/iu, label:'Пакеты', question:'Что положат внутрь, каковы размеры и вес содержимого? Укажите пожелания к нанесению и ручкам.'}
+];
+const specForm = byId('spec');
+let activeRecord;
+let confirmedSpec;
+let pageSaving = false;
+
+function emptyPosition(name = '', evidence = '', runs = '') {
+  return {name, evidence, runs, requirements:'', material:'', materialNote:''};
+}
+
+function extract(text) {
+  const found = products.flatMap(product => {
+    const source = text.match(product.pattern);
+    return source ? [emptyPosition(product.label, source[0])] : [];
+  });
+  const explicitRuns = [...text.matchAll(/(?:^|[^\d])([1-9]\d{0,7})\s*шт(?:\.|\s|$)/giu)];
+  const uncertain = /\b\d[ \u00a0\u202f]\d{3}|\d\s*(?:или|и|\/|–|-)\s*\d|(?:тыс|миллион)/iu.test(text);
+  if (found.length === 1 && explicitRuns.length === 1 && !uncertain) {
+    found[0].runs = explicitRuns[0][1];
+    found[0].evidence += ' · ' + explicitRuns[0][0].trim();
+  }
+  return {positions:found.length ? found : [emptyPosition()], place:'', time:'', date:''};
+}
+
+function addPosition(position) {
+  const box = document.createElement('fieldset');
+  box.className = 'position';
+  box.innerHTML = `<legend>Изделие</legend>
+    <p class="hint evidence" hidden></p>
+    <label>Название<input name="product" required maxlength="120"></label>
+    <label>Тиражи на выбор, шт.<input name="runs" required maxlength="100" placeholder="Например, 500 или 500, 1000"></label>
+    <p class="hint">Укажите тиражи через запятую, если хотите сравнить несколько вариантов одного изделия.</p>
+    <label>Параметры для расчёта<textarea name="requirements" required maxlength="2000"></textarea></label>
+    <p class="hint product-help"></p>
+    <label>Материал<select name="material" required>
+      <option value="">Выберите</option><option value="given">Укажу материал</option>
+      <option value="supplier">Пусть предложит типография</option><option value="na">Не требуется</option>
+    </select></label>
+    <label class="material-note">Материал или пожелания<input name="materialNote" maxlength="240"></label>
+    <button class="remove-position" type="button">Удалить изделие</button>`;
+  const field = name => box.querySelector('[name="'+name+'"]');
+  field('product').value = position.name;
+  for (const name of ['runs','requirements','material','materialNote']) field(name).value = position[name];
+  box.dataset.evidence = position.evidence;
+  const evidence = box.querySelector('.evidence');
+  evidence.textContent = position.evidence ? 'В исходном тексте найдено «' + position.evidence + '»' : '';
+  evidence.hidden = !position.evidence;
+  const updateProduct = () => {
+    const name = field('product').value;
+    box.querySelector('.product-help').textContent = products.find(p => p.pattern.test(name))?.question
+      || 'Укажите размер, назначение и обязательные требования, если они известны.';
+  };
+  const updateMaterial = () => {
+    box.querySelector('.material-note').hidden = !field('material').value || field('material').value === 'na';
+    field('materialNote').required = field('material').value === 'given';
+  };
+  field('product').oninput = () => {
+    box.dataset.evidence = '';
+    evidence.hidden = true;
+    updateProduct();
+  };
+  field('runs').oninput = () => {
+    box.dataset.evidence = '';
+    evidence.hidden = true;
+    field('runs').setCustomValidity('');
+  };
+  field('material').onchange = updateMaterial;
+  box.querySelector('button').onclick = () => {
+    if (byId('positions').children.length === 1) return;
+    box.remove();
+    syncRemove();
+    byId('add-position').focus();
+    saveReview();
+  };
+  updateProduct();
+  updateMaterial();
+  byId('positions').append(box);
+  syncRemove();
+}
+
+function syncRemove() {
+  const rows = [...byId('positions').children];
+  for (const row of rows) row.querySelector('button').disabled = rows.length === 1;
+}
+
+function readSpec() {
+  const positions = [...byId('positions').children].map(box => {
+    const field = name => box.querySelector('[name="'+name+'"]');
+    return {...emptyPosition(field('product').value, box.dataset.evidence, field('runs').value),
+      requirements:field('requirements').value, material:field('material').value, materialNote:field('materialNote').value};
+  });
+  return {positions, place:byId('delivery-place').value, time:byId('delivery-time').value,
+    date:byId('delivery-time').value === 'date' ? byId('required-date').value : ''};
+}
+
+function dateMode() {
+  const enabled = byId('delivery-time').value === 'date';
+  byId('required-date').required = enabled;
+  byId('required-date').hidden = byId('date-label').hidden = !enabled;
+}
+
+async function saveReview() {
+  const recordId = activeRecord.id;
+  const data = readSpec();
+  try {
+    await transact('readwrite', store => store.put(data, recordId + '-working'));
+    byId('review-status').textContent = 'Уточнения сохранены';
+  } catch {
+    byId('review-status').textContent = 'Уточнения пока не сохранились';
+  }
+}
+
+function showPreview(data, confirmed) {
+  const choices = {supplier:'Предложит типография', given:'Указан заказчиком', na:'Не требуется'};
+  const rows = data.positions.map(p => p.name.trim() + ' · ' + p.runs.trim() + ' шт.\n' +
+    p.requirements.trim() + '\nМатериал — ' + choices[p.material] +
+    (p.material !== 'na' && p.materialNote.trim() ? ' · ' + p.materialNote.trim() : ''));
+  rows.push('Получение — ' + data.place.trim() + ' · ' + (data.date || 'ближайшая возможная дата'));
+  byId('spec-summary').textContent = rows.join('\n\n');
+  specForm.hidden = true;
+  byId('spec-preview').hidden = false;
+  byId('spec-title').textContent = confirmed ? 'ТЗ подтверждено' : 'Проверьте перед подтверждением';
+  byId('confirm-spec').hidden = byId('edit-spec').hidden = confirmed;
+  byId('preview-back').hidden = byId('open-suppliers').hidden = !confirmed;
+  byId('spec-title').focus();
+}
+
+async function openReview() {
+  if (pageSaving) return;
+  pageSaving = true;
+  byId('open-review').disabled = byId('new').disabled = true;
+  try {
+    confirmedSpec = await transact('readonly', store => store.get(activeRecord.id + '-confirmed'));
+    const data = confirmedSpec || await transact('readonly', store => store.get(activeRecord.id + '-working'))
+      || extract(activeRecord.brief);
+    byId('receipt').hidden = true;
+    byId('review').hidden = false;
+    message('review-error', '');
+    byId('review-status').textContent = '';
+    byId('review-source').textContent = activeRecord.brief;
+    byId('review-files').replaceChildren(...activeRecord.files.map(file => {
+      const row = document.createElement('li');
+      row.textContent = file.name;
+      return row;
+    }));
+    byId('positions').replaceChildren();
+    data.positions.forEach(addPosition);
+    byId('delivery-place').value = data.place;
+    byId('delivery-time').value = data.time;
+    byId('required-date').value = data.date;
+    dateMode();
+    editSpec();
+    if (confirmedSpec) showPreview(data, true);
+  } catch {
+    byId('reference').textContent = 'Номер запроса ' + activeRecord.id + ' · Не удалось открыть ТЗ. Повторите попытку.';
+  } finally {
+    byId('open-review').disabled = byId('new').disabled = false;
+    pageSaving = false;
+  }
+}
+
+function editSpec() {
+  message('review-error', '');
+  specForm.hidden = false;
+  byId('spec-preview').hidden = true;
+  byId('review-title').focus();
+}
+
+function backReceipt() {
+  byId('review').hidden = true;
+  showReceipt(activeRecord);
+}
+
+byId('open-review').onclick = openReview;
+byId('back-receipt').onclick = backReceipt;
+byId('preview-back').onclick = backReceipt;
+byId('edit-spec').onclick = editSpec;
+byId('add-position').onclick = () => {
+  addPosition(emptyPosition());
+  byId('positions').lastElementChild.querySelector('input').focus();
+  saveReview();
+};
+byId('delivery-time').onchange = dateMode;
+specForm.oninput = saveReview;
+
+specForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const data = readSpec();
+  for (const [index, position] of data.positions.entries()) {
+    const box = byId('positions').children[index];
+    const runs = box.querySelector('[name="runs"]');
+    if (!/^[1-9]\d{0,7}(?:\s*,\s*[1-9]\d{0,7})*\s*$/.test(position.runs.trim())) {
+      runs.setCustomValidity('Введите положительные целые тиражи через запятую.');
+      runs.reportValidity();
+      return;
+    }
+  }
+  const meaningfulFields = specForm.querySelectorAll('[name="product"], [name="requirements"], [name="materialNote"]:required, #delivery-place');
+  for (const field of meaningfulFields) {
+    if (!field.value.trim()) {
+      message('review-error', 'Заполните отмеченное поле.');
+      field.focus();
+      return;
+    }
+  }
+  message('review-error', '');
+  showPreview(data, false);
+});
+
+byId('confirm-spec').onclick = async () => {
+  if (pageSaving) return;
+  pageSaving = true;
+  byId('confirm-spec').disabled = byId('edit-spec').disabled = true;
+  message('review-error', '');
+  const data = readSpec();
+  try {
+    await transact('readwrite', store => store.put({...data, confirmedAt:new Date().toISOString()}, activeRecord.id + '-confirmed'));
+    confirmedSpec = data;
+    byId('review-status').textContent = 'Подтверждённое ТЗ сохранено в браузере.';
+    showPreview(data, true);
+  } catch {
+    message('review-error', 'Не удалось сохранить ТЗ. Повторите подтверждение.');
+  } finally {
+    pageSaving = false;
+    byId('confirm-spec').disabled = byId('edit-spec').disabled = false;
+  }
+};
+
+
+const catalog = [
+  {id:'list', name:'Лист', profile:'Листовая печать · каталоги, плакаты, визитки', kinds:['каталог','плакат','визит']},
+  {id:'format', name:'Формат', profile:'Широкоформатная печать · плакаты', kinds:['плакат']},
+  {id:'paper', name:'Бумажная мастерская', profile:'Упаковка · пакеты с логотипом', kinds:['пакет']}
+];
+const supplierPage = byId('suppliers');
+let selectedSuppliers = new Map();
+let ownSuppliers = [];
+let dispatch;
+
+function eligiblePositions(shop, spec, split) {
+  const all = spec.positions.map((_, index) => index);
+  if (!shop.kinds) return all;
+  const matching = all.filter(index => shop.kinds.some(kind => spec.positions[index].name.toLowerCase().includes(kind)));
+  return split || matching.length === all.length ? matching : [];
+}
+
+function node(tag, value) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  return element;
+}
+
+function checkbox(label, checked, onChange) {
+  const wrapper = node('label', '');
+  wrapper.className = 'check';
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = checked;
+  input.onchange = () => onChange(input.checked);
+  wrapper.append(input, node('span', label));
+  return wrapper;
+}
+
+function allSuppliers() {
+  return [...catalog, ...ownSuppliers];
+}
+
+function renderSuppliers(focusId) {
+  const split = byId('allow-split').checked;
+  const cards = allSuppliers().map((shop, index) => {
+    const eligible = eligiblePositions(shop, confirmedSpec, split);
+    const selection = selectedSuppliers.get(shop.id);
+    const card = node('article', '');
+    card.append(node('h3', shop.name), node('p', shop.profile));
+    if (!eligible.length) {
+      card.append(node('p', split ? 'В профиле нет изделий из запроса.' : 'Профиль не покрывает весь заказ.'));
+      return card;
+    }
+    const pick = checkbox('Пригласить «' + shop.name + '»', Boolean(selection), checked => {
+      if (checked) selectedSuppliers.set(shop.id, {positions:[...eligible], files:[]});
+      else selectedSuppliers.delete(shop.id);
+      renderSuppliers('pick-' + index);
+    });
+    pick.firstChild.id = 'pick-' + index;
+    card.append(pick);
+    if (!selection) return card;
+    if (split) {
+      card.append(node('h4','Изделия'));
+      for (const i of eligible) {
+        card.append(checkbox(confirmedSpec.positions[i].name + ' · ' + confirmedSpec.positions[i].runs + ' шт.', selection.positions.includes(i), checked => {
+          selection.positions = checked ? [...selection.positions,i] : selection.positions.filter(value => value !== i);
+        }));
+      }
+    } else {
+      card.append(node('p','Получит все изделия.'));
+    }
+    if (activeRecord.files.length) {
+      card.append(node('h4','Вложения для этого получателя'));
+      activeRecord.files.forEach((file, i) => card.append(checkbox(file.name, selection.files.includes(i), checked => {
+        selection.files = checked ? [...selection.files,i] : selection.files.filter(value => value !== i);
+      })));
+    }
+    return card;
+  });
+  byId('supplier-cards').replaceChildren(...cards);
+  if (focusId) byId(focusId)?.focus();
+}
+
+function showSupplierMode(mode) {
+  byId('supplier-edit').hidden = mode !== 'edit';
+  byId('supplier-preview').hidden = mode === 'edit';
+  byId('preview-suppliers').hidden = mode !== 'edit';
+  byId('save-suppliers').hidden = byId('edit-suppliers').hidden = mode !== 'preview';
+  message('supplier-error', '');
+}
+
+function showDispatch(data, saved) {
+  showSupplierMode(saved ? 'saved' : 'preview');
+  byId('open-offers').hidden = !saved;
+  byId('supplier-preview-title').textContent = saved ? 'Получатели подтверждены' : 'Что получит каждый исполнитель';
+  const rows = data.recipients.map(r => [r.name,
+    ...r.positions.map(p => p.name + ' · ' + p.runs + ' шт.'),
+    'Вложения — ' + (r.files.join(', ') || 'без вложений')
+  ].join('\n'));
+  rows.push('Получение — ' + data.place + ' · ' + (data.date || 'ближайшая возможная дата'));
+  if (saved) rows.push('Выбор сохранён в браузере. Приглашения появятся у исполнителей после подключения сервиса отправки.');
+  byId('supplier-summary').textContent = rows.join('\n\n');
+  byId('supplier-preview-title').focus();
+}
+
+byId('open-suppliers').onclick = async () => {
+  if (pageSaving) return;
+  pageSaving = true;
+  try {
+    dispatch = await transact('readonly', store => store.get(activeRecord.id + '-recipients'));
+    byId('review').hidden = true;
+    supplierPage.hidden = false;
+    if (dispatch) {
+      showDispatch(dispatch, true);
+    } else {
+      if (!selectedSuppliers.size && activeRecord.brief === fixture().record.brief && confirmedSpec.positions.length === 2) {
+        byId('allow-split').checked = true;
+        for (const shop of catalog) {
+          const positions = eligiblePositions(shop, confirmedSpec, true);
+          if (positions.length) selectedSuppliers.set(shop.id, {positions, files:positions.filter(index => index < activeRecord.files.length)});
+        }
+      }
+      showSupplierMode('edit');
+      renderSuppliers();
+      byId('supplier-title').focus();
+    }
+  } catch {
+    message('review-error', 'Не удалось открыть список получателей. Повторите попытку.');
+  } finally {
+    pageSaving = false;
+  }
+};
+
+byId('allow-split').onchange = () => {
+  const split = byId('allow-split').checked;
+  for (const shop of allSuppliers()) {
+    const selection = selectedSuppliers.get(shop.id);
+    if (!selection) continue;
+    const eligible = eligiblePositions(shop, confirmedSpec, split);
+    if (!eligible.length) selectedSuppliers.delete(shop.id);
+    else if (!split) selection.positions = eligible;
+  }
+  renderSuppliers();
+};
+
+byId('own-supplier').onsubmit = event => {
+  event.preventDefault();
+  const field = byId('own-email');
+  const address = field.value.trim().toLowerCase();
+  if (ownSuppliers.some(shop => shop.id === address)) {
+    message('supplier-error', 'Этот адрес уже добавлен.');
+    return;
+  }
+  const shop = {id:address, name:address, profile:'Приглашение по вашему адресу · возможности уточнит типография'};
+  ownSuppliers.push(shop);
+  selectedSuppliers.set(shop.id, {positions:eligiblePositions(shop, confirmedSpec, false), files:[]});
+  field.value = '';
+  message('supplier-error', '');
+  renderSuppliers('pick-' + (allSuppliers().length - 1));
+};
+
+byId('preview-suppliers').onclick = () => {
+  const split = byId('allow-split').checked;
+  const recipients = allSuppliers().flatMap(shop => {
+    const selected = selectedSuppliers.get(shop.id);
+    if (!selected) return [];
+    return [{id:shop.id,name:shop.name,positions:selected.positions.map(index => ({
+      index, ...confirmedSpec.positions[index]
+    })), files:selected.files.map(index => activeRecord.files[index].name), fileIndexes:[...selected.files]}];
+  });
+  if (!recipients.length || recipients.some(recipient => !recipient.positions.length)) {
+    message('supplier-error', 'Выберите получателей и хотя бы одно изделие для каждого.');
+    return;
+  }
+  const covered = new Set(recipients.flatMap(recipient => recipient.positions.map(position => position.index)));
+  if (covered.size < confirmedSpec.positions.length) {
+    const remaining = confirmedSpec.positions.filter((_,index) => !covered.has(index));
+    message('supplier-error', 'Добавьте получателя для изделий: ' + remaining.map(position => position.name).join(', ') + '.');
+    return;
+  }
+  dispatch = {split, recipients, place:confirmedSpec.place, date:confirmedSpec.date};
+  showDispatch(dispatch, false);
+};
+
+byId('edit-suppliers').onclick = () => {
+  showSupplierMode('edit');
+  byId('allow-split').focus();
+};
+
+byId('save-suppliers').onclick = async () => {
+  if (pageSaving) return;
+  pageSaving = true;
+  byId('save-suppliers').disabled = byId('edit-suppliers').disabled = byId('back-spec').disabled = true;
+  try {
+    await transact('readwrite', store => store.put(dispatch, activeRecord.id + '-recipients'));
+    showDispatch(dispatch, true);
+  } catch {
+    message('supplier-error', 'Не удалось сохранить получателей. Повторите попытку.');
+  } finally {
+    byId('save-suppliers').disabled = byId('edit-suppliers').disabled = byId('back-spec').disabled = false;
+    pageSaving = false;
+  }
+};
+
+byId('back-spec').onclick = () => {
+  supplierPage.hidden = true;
+  byId('review').hidden = false;
+  showPreview(confirmedSpec, true);
+};
+
+
+const workspace = byId('workspace');
+const workView = byId('work-view');
+let work;
+let role = 'buyer';
+let route = 'offers';
+let demoBusy = false;
+let shopId;
+const money = amount => new Intl.NumberFormat('ru-RU', {style:'currency', currency:'RUB', maximumFractionDigits:2}).format(amount / 100);
+const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const action = (id, label, secondary = false) => '<button type="button" class="' + (secondary ? 'quiet' : '') +
+  '" data-act="' + id + '">' + escapeText(label) + '</button>';
+const itemRuns = position => [...new Set(position.runs.split(',').map(value => Number(value.trim())))];
+const dateLabel = value => value ? value.split('-').reverse().join('.') : 'Уточняется';
+const monthStart = new Date();
+function demoDate(days) {
+  const date = new Date(monthStart);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0,10);
+}
+
+function fixture() {
+  const brief = '10 плакатов А2 для выставки и визитки на выбор 500 или 1000 шт. Получение в Казани.';
+  const files = ['Плакаты-A2.txt','Визитки-90×50.txt'].map(name =>
+    new File(['Демонстрационное вложение для проверки сценария Printrobot.'], name, {type:'text/plain'}));
+  const record = {id:'DEMO-' + crypto.getRandomValues(new Uint32Array(2)).join('-'), brief, email:'buyer@example.com', files};
+  const spec = {confirmedAt:new Date().toISOString(), place:'Казань, доставка на стенд', time:'date', date:demoDate(12), positions:[
+    {...emptyPosition('Плакаты','плакатов','10'),requirements:'А2, 4+0, для помещения, без отделки',material:'given',materialNote:'Мелованная 170 г/м²'},
+    {...emptyPosition('Визитки','визитки','500, 1000'),requirements:'90 × 50 мм, 4+4, один макет',material:'supplier',materialNote:'Плотный матовый картон'}
+  ]};
+  const vendor = {split:true,place:spec.place,date:spec.date,recipients:[
+    {id:'list',name:'Лист',positions:spec.positions.map((p,index)=>({...p,index})),files:files.map(file=>file.name),fileIndexes:[0,1]},
+    {id:'format',name:'Формат',positions:[{...spec.positions[0],index:0}],files:[files[0].name],fileIndexes:[0]}
+  ]};
+  return {record,spec,vendor};
+}
+
+function initialWork(spec, seeded = false) {
+  const quotes = {};
+  if (seeded) {
+    quotes.list = {lines:{'0:10':300000,'1:500':200000,'1:1000':300000},shipping:40000,date:demoDate(11),validUntil:demoDate(8),tax:'НДС включён'};
+    quotes.format = {lines:{'0:10':260000},shipping:30000,date:demoDate(13),validUntil:demoDate(8),tax:'Без НДС'};
+  }
+  return {
+    quantities:spec.positions.map(p => itemRuns(p)[0]), quotes, orders:[], history:[],
+    fileVersion:1, approvedVersion:null, approvalRequested:false, received:false,
+    colleagues:[], savedShops:[], notes:[], operatorResolved:false, profileVisible:true,
+    subscription:'Пробный период', messages:[], revisions:[], supplierStatuses:{}, createdAt:Date.now(), seeded
+  };
+}
+
+function hideJourney() {
+  for (const id of ['request','receipt','review','suppliers']) byId(id).hidden = true;
+}
+
+async function startDemo(openCabinet) {
+  if (demoBusy || pageSaving || busy) return;
+  demoBusy = true;
+  byId('seed-all').disabled = byId('seed-form').disabled = true;
+  message('demo-error','');
+  try {
+    const {record,spec,vendor} = fixture();
+    if (openCabinet) {
+      const prepared = initialWork(spec,true);
+      await transact('readwrite', store => {
+        store.put(record, 'receipt');
+        store.put(spec, record.id + '-confirmed');
+        store.put(vendor, record.id + '-recipients');
+        store.put(prepared, record.id + '-workspace');
+        store.delete('draft');
+      });
+      showReceipt(record);
+      dispatch = vendor;
+      confirmedSpec = spec;
+      await openWorkspace();
+    } else {
+      byId('review').hidden = byId('suppliers').hidden = byId('receipt').hidden = true;
+      showForm(record, record);
+    }
+  } catch {
+    message('demo-error','Не удалось сохранить пример в браузере. Попробуйте ещё раз.');
+  } finally {
+    demoBusy = false;
+    byId('seed-all').disabled = byId('seed-form').disabled = false;
+  }
+}
+
+function showForm(record, values) {
+  brief.value = values.brief;
+  email.value = record.email;
+  attachments = [...record.files];
+  renderFiles();
+  form.hidden = false;
+  brief.focus();
+  saveDraft();
+}
+
+async function openWorkspace() {
+  if (!activeRecord || pageSaving || busy) return;
+  byId('work-note').textContent = '';
+  pageSaving = true;
+  try {
+    const spec = await transact('readonly', store => store.get(activeRecord.id + '-confirmed'));
+    const vendors = await transact('readonly', store => store.get(activeRecord.id + '-recipients'));
+    if (!spec || !vendors) {
+      await returnToRequest();
+      byId('reference').textContent = 'Номер запроса ' + activeRecord.id + ' · Сначала подтвердите ТЗ и получателей.';
+      return;
+    }
+    confirmedSpec = spec;
+    dispatch = vendors;
+    work = await transact('readonly', store => store.get(activeRecord.id + '-workspace')) || initialWork(spec);
+    shopId = vendors.recipients[0]?.id;
+    role = 'buyer';
+    route = 'offers';
+    byId('work-role').value = role;
+    hideJourney();
+    document.body.classList.add('working');
+    workspace.hidden = false;
+    renderWork(true);
+  } catch {
+    const errorId = !supplierPage.hidden ? 'supplier-error' : !byId('review').hidden ? 'review-error' : 'demo-error';
+    message(errorId,'Не удалось открыть кабинет. Повторите попытку.');
+  } finally {
+    pageSaving = false;
+  }
+}
+
+async function returnToRequest() {
+  workspace.hidden = true;
+  document.body.classList.remove('working');
+  hideJourney();
+  showReceipt(activeRecord);
+}
+
+byId('seed-all').onclick = () => startDemo(true);
+byId('seed-form').onclick = () => startDemo(false);
+byId('open-offers').onclick = byId('workspace-open').onclick = openWorkspace;
+byId('workspace-back').onclick = returnToRequest;
+
+function activeQuote(quote, now) {
+  return quote && quote.validUntil >= now;
+}
+
+function purchase(vendors, quotes, quantities, owners, today) {
+  if (owners.length !== quantities.length) return null;
+  const parts = new Map();
+  for (const [index, owner] of owners.entries()) {
+    const vendor = vendors.find(entry => entry.id === owner);
+    const quote = quotes[owner];
+    const line = quote?.lines[index + ':' + quantities[index]];
+    if (!vendor?.positions.some(p => p.index === index) || !activeQuote(quote,today) || !Number.isSafeInteger(line)) return null;
+    if (!parts.has(owner)) parts.set(owner,{id:owner,name:vendor.name,items:[],amount:quote.shipping,date:quote.date,tax:quote.tax});
+    const part = parts.get(owner);
+    part.items.push({index,quantity:quantities[index],price:line});
+    part.amount += line;
+  }
+  const orders = [...parts.values()];
+  return {orders,total:orders.reduce((sum,part)=>sum+part.amount,0),date:orders.map(part=>part.date).sort().at(-1)};
+}
+
+function options(vendors, quotes, quantities, split, today) {
+  const full = vendors.map(vendor=>purchase(vendors,quotes,quantities,quantities.map(()=>vendor.id),today)).filter(Boolean);
+  if (!split) return full;
+  // Пары показывают варианты разделения пилота. Сумма доставки берётся из фактически выбранных частей.
+  const pairs = [];
+  for (const primary of vendors) {
+    for (const secondary of vendors) {
+      if (primary.id === secondary.id) continue;
+      const owners = quantities.map((qty,index) =>
+        Number.isSafeInteger(quotes[primary.id]?.lines[index+':'+qty]) && activeQuote(quotes[primary.id],today) ? primary.id : secondary.id);
+      if (new Set(owners).size !== 2) continue;
+      const candidate = purchase(vendors,quotes,quantities,owners,today);
+      const signature = owners.join('|');
+      if (candidate && !pairs.some(pair=>pair.signature===signature)) pairs.push({...candidate,signature});
+    }
+  }
+  return [...full,...pairs].sort((a,b)=>a.total-b.total);
+}
+
+const navigation = {
+  buyer:{offers:'Предложения',order:'Заказы',files:'Макеты',network:'Типографии и коллеги',share:'Поделиться'},
+  shop:{incoming:'Входящие',production:'Производство',profile:'Профиль и участие'},
+  operator:{queue:'Очередь',metrics:'Аналитика',settings:'Настройки пилота'}
+};
+const requestedDate = () => dispatch.date || '';
+const suppliers = () => dispatch.recipients;
+let visibleOptions = [];
+
+function renderOffers() {
+  visibleOptions = options(suppliers(),work.quotes,work.quantities,dispatch.split,demoDate(0));
+  const selectors = confirmedSpec.positions.map((position,index)=>'<label>'+escapeText(position.name)+
+    '<select data-quantity="'+index+'" '+(work.orders.length?'disabled':'')+'>'+itemRuns(position).map(q=>'<option value="'+q+'" '+(q===work.quantities[index]?'selected':'')+'>'+q+' шт.</option>').join('')+'</select></label>').join('');
+  const items = visibleOptions.map((option,index)=>{
+    const late = requestedDate() && option.date > requestedDate();
+    return '<article><h3>'+escapeText(option.orders.map(part=>part.name).join(' + '))+'</h3><div class="total">'+money(option.total)+'</div><p>Получение '+dateLabel(option.date)+(late?' · позже требуемой даты':'')+'</p>'+
+      '<ul>'+option.orders.map(part=>'<li>'+escapeText(part.name)+' · '+part.items.map(row=>escapeText(confirmedSpec.positions[row.index].name)+' '+row.quantity+' шт.').join(', ')+' · '+money(part.amount)+' · '+escapeText(part.tax)+'</li>').join('')+'</ul>'+
+      (!work.orders.length ? (late?'<label class="hint"><input type="checkbox" style="width:auto" id="late-'+index+'"> Согласен получить комплект '+dateLabel(option.date)+'</label>':'')+action('choose:'+index,'Выбрать комплект'):'')+'</article>';
+  }).join('');
+  const details = suppliers().map(v=>{
+    const quote = work.quotes[v.id];
+    const state = work.supplierStatuses[v.id];
+    return '<li>'+escapeText(v.name)+' · '+(quote ? ((activeQuote(quote,demoDate(0))?'Предложение действует до ':'Цена истекла ')+dateLabel(quote.validUntil)+' · доставка '+money(quote.shipping)) : escapeText(state || 'Ожидает предложения'))+'</li>';
+  }).join('');
+  return '<p>Место получения — '+escapeText(dispatch.place)+(requestedDate()?' · до '+dateLabel(requestedDate()):'')+'</p>'+
+    '<div class="grid">'+selectors+'</div>'+ (items || '<article>Пока нет полного предложения для выбранных тиражей.</article>')+
+    (work.orders.length?action('go:order','Открыть размещённый заказ'):'')+'<h3>Ответы типографий</h3><ul>'+details+'</ul>'+
+    (work.messages.length?'<h3>Уточнения</h3><ul>'+work.messages.map(m=>'<li>'+escapeText(m.text)+'</li>').join('')+'</ul>':'');
+}
+
+function orderCards(orders, seller = false) {
+  return orders.map(part=>'<article><h3>'+escapeText(part.name)+'</h3><p>'+
+    escapeText(part.items.map(i=>confirmedSpec.positions[i.index].name+' · '+i.quantity+' шт.').join(', '))+'</p>'+
+    '<p>'+money(part.amount)+' · получение '+dateLabel(part.date)+' · '+escapeText(part.status)+'</p>'+
+    (seller && part.status === 'Ожидает подтверждения' ? action('confirm:'+part.id,'Подтвердить заказ')+action('reject:'+part.id,'Отказаться',true) :
+    seller && part.status === 'Подтверждён' && work.approvedVersion === work.fileVersion ? action('produce:'+part.id,'Передать в производство') :
+    seller && part.status === 'В производстве' ? action('ready:'+part.id,'Отметить готовность') :
+    seller && part.status === 'Готов' ? action('ship:'+part.id,'Передать в доставку') : '')+'</article>').join('');
+}
+
+function renderOrders() {
+  const prior = activeRecord.previous;
+  const previous = prior ? '<article><h3>Предыдущий заказ</h3><p>'+escapeText(prior.id+' · '+prior.parts)+' · '+money(prior.total)+'</p><p>Тиражи '+escapeText(prior.quantities.join(', '))+' · макет v'+prior.version+'</p></article>' : '';
+  if(!work.orders.length) return '<p>Здесь появятся условия выбранных предложений.</p>'+action('go:offers','К предложениям')+previous;
+  const current = work.orders;
+  const allDelivered = current.every(part=>part.status==='Передан в доставку');
+  return orderCards(current)+
+    (current.some(part=>part.status==='Отказ') ? '<p>По отказавшей части нужен новый расчёт. Согласованные части сохранены.</p>':'')+
+    (work.seeded && current.some(part=>part.status==='Ожидает подтверждения') ? action('demo-confirm','Продолжить демо · подтвердить за типографии',true):'')+
+    (current.some(part=>['Подтверждён','В производстве','Готов','Передан в доставку'].includes(part.status)) ? action('go:files','Открыть согласование макетов',true):'')+
+    (allDelivered ? action('receive','Подтвердить получение'):'')+
+    (work.received ? '<p>Получение подтверждено.</p>'+action('repeat-order','Повторить заказ'):'')+
+    (work.seeded && work.approvedVersion === work.fileVersion && current.some(part=>part.status==='Подтверждён') ?
+      action('demo-deliver','Продолжить демо · провести до доставки',true):'')+
+    '<h3>История</h3><ul>'+work.history.map(e=>'<li>'+escapeText(e)+'</li>').join('')+'</ul>'+previous;
+}
+
+function renderWorkFiles() {
+  const locked = !work.orders.length || work.orders.some(part=>!['Подтверждён','В производстве','Готов','Передан в доставку','Получен'].includes(part.status));
+  const inProduction = work.orders.some(part=>['В производстве','Готов','Передан в доставку','Получен'].includes(part.status));
+  return '<article><h3>Комплект макетов · версия '+work.fileVersion+'</h3><p>'+escapeText(work.revisions.at(-1)?.name ||
+    activeRecord.files.map(f=>f.name).join(', ') || 'Макеты ожидаются')+'</p><p>'+(
+    work.approvedVersion===work.fileVersion?'Утверждён в печать':work.approvalRequested?'Передан коллеге на согласование':'Ожидает согласования')+'</p>'+
+    (!locked&&!inProduction ? '<div class="actions">'+action('ask-approval','Отметить передачу коллеге',true)+
+    ((activeRecord.files.length||work.revisions.length) ? action('approve','Утвердить версию '+work.fileVersion):'')+'</div>'+
+    '<form data-form="upload"><label>Новая версия файла<input name="file" type="file" required></label><button class="quiet">Сохранить версию</button></form>':'')+
+    '</article><h3>Предыдущие версии</h3><ul>'+work.revisions.slice(0,-1).map(file=>'<li>v'+file.version+' · '+escapeText(file.name)+'</li>').join('')+'</ul>';
+}
+
+function renderNetwork() {
+  return '<div class="grid">'+suppliers().map((vendor,index)=>'<article><h3>'+escapeText(vendor.name)+'</h3><p>'+
+    escapeText(catalog.find(entry=>entry.id===vendor.id)?.profile || 'Приглашённая типография')+'</p>'+
+    action('favorite:'+index,work.savedShops.includes(vendor.id)?'Убрать из моих':'Добавить в мои',true)+'</article>').join('')+'</div>'+
+    '<h3>Коллеги</h3><form data-form="colleague"><label>Адрес<input name="email" type="email" value="designer@example.com" required></label><button>Добавить приглашение</button></form><ul>'+
+    work.colleagues.map(email=>'<li>'+escapeText(email)+' · приглашение сохранено локально</li>').join('')+'</ul>';
+}
+
+function renderShare() {
+  return '<form data-form="share"><label>Заголовок для клиента<input name="title" value="Печать материалов для выставки" required maxlength="120"></label>'+
+    '<label>Цена для клиента, ₽<input name="price" type="number" step=".01" min="0" value="'+(work.orders.length ? work.orders.reduce((sum,part)=>sum+part.amount,0)/100 + 1000 : 6800)+'" required></label>'+
+    '<button>Подготовить предложение</button></form><div id="shared-output"></div>';
+}
+
+function selectedVendor() {
+  return suppliers().find(vendor=>vendor.id===shopId) || suppliers()[0];
+}
+
+function renderIncoming() {
+  const vendor = selectedVendor();
+  const saved = work.quotes[vendor.id];
+  const rows = vendor.positions.flatMap(position=>itemRuns(position).map(q=>{
+    const key = position.index+':'+q;
+    return '<label>'+escapeText(position.name)+' · '+q+' шт.<input name="line-'+key+'" type="number" min=".01" step=".01" max="100000000" value="'+((saved?.lines[key]??250000)/100)+'"></label>';
+  })).join('');
+  const frozen = work.orders.some(order=>order.id===vendor.id);
+  return '<label>Типография<select id="shop-select">'+suppliers().map(v=>'<option value="'+escapeText(v.id)+'" '+(v.id===vendor.id?'selected':'')+'>'+escapeText(v.name)+'</option>').join('')+'</select></label>'+
+    '<article><h3>ТЗ по приглашению</h3><ul>'+vendor.positions.map(p=>'<li>'+escapeText(p.name+' · '+p.requirements)+'</li>').join('')+'</ul><p>Вложения — '+escapeText(vendor.files.join(', ')||'без вложений')+'</p></article>'+
+    (frozen?'<p>Условия заказа сохранены в разделе «Производство».</p>'+action('go:production','К заказам') :
+    '<form data-form="quote">'+rows+'<label>Доставка, ₽<input type="number" name="shipping" min="0" max="100000000" step=".01" required value="'+((saved?.shipping??40000)/100)+'"></label>'+
+    '<label>Дата получения<input name="date" type="date" required value="'+(saved?.date||demoDate(11))+'"></label><label>Цена действует до<input name="valid" type="date" min="'+demoDate(0)+'" required value="'+(saved?.validUntil>=demoDate(0)?saved.validUntil:demoDate(8))+'"></label>'+
+    '<label>Налоги<select name="tax"><option '+(saved?.tax==='НДС включён'?'selected':'')+'>НДС включён</option><option '+(saved?.tax==='Без НДС'?'selected':'')+'>Без НДС</option></select></label><button>Сохранить предложение</button></form>'+
+    '<form data-form="question"><label>Вопрос заказчику<input name="question" value="Подтвердите адрес доставки." required></label><button class="quiet">Сохранить вопрос</button></form>'+
+    action('decline-quote','Отказаться от расчёта',true));
+}
+
+function renderProduction() {
+  const vendor=selectedVendor();
+  return '<label>Типография<select id="shop-select">'+suppliers().map(v=>'<option value="'+escapeText(v.id)+'" '+(v.id===vendor.id?'selected':'')+'>'+escapeText(v.name)+'</option>').join('')+'</select></label>'+
+    (orderCards(work.orders.filter(o=>o.id===vendor.id),true)||'<p>Выбранных предложений этой типографии пока нет.</p>');
+}
+function renderProfile() {
+  return '<article><h3>'+escapeText(selectedVendor().name)+'</h3><p>Витрина '+(work.profileVisible?'видна в демо':'скрыта в демо')+'</p>'+
+    '<p>Участие — '+escapeText(work.subscription)+'</p><div class="actions">'+action('profile','Переключить видимость',true)+action('subscription','Зафиксировать продление',true)+'</div></article>';
+}
+function renderQueue() {
+  return '<article><h3>Проверка вложений и получателей</h3><p>'+escapeText(activeRecord.id)+' · '+(work.operatorResolved?'Проверка выполнена':'Ожидает оператора')+'</p>'+
+    (!work.operatorResolved ? action('resolve','Отметить проверенным'):'')+'</article>'+
+    '<form data-form="note"><label>Заметка оператора<input name="note" value="Получатели и разрешённые вложения проверены." required></label><button class="quiet">Добавить в журнал</button></form><ul>'+
+    work.notes.map(n=>'<li>'+escapeText(n)+'</li>').join('')+'</ul>';
+}
+function renderMetrics() {
+  return '<div class="grid">'+[['Заявки',1],['Получатели',suppliers().length],['Ответы с ценой',Object.keys(work.quotes).length],
+    ['Подтверждённые части',work.orders.filter(o=>!['Ожидает подтверждения','Отказ'].includes(o.status)).length],['Полученные заказы',Number(work.received)]].map(
+    ([title,value])=>'<article><h3>'+title+'</h3><div class="total">'+value+'</div></article>').join('')+'</div><p>Показатели относятся к открытой заявке в демо.</p>';
+}
+function renderSettings() {
+  return '<article><h3>Режим пилота</h3><p>Приём заявок через веб-форму. Расчёты и оплата напрямую между заказчиком и типографией.</p><p>Доступы в демо переключаются в шапке. Каталог и данные хранятся в браузере.</p></article>'+
+    '<article><h3>Интеграции к обсуждению</h3><ul><li>PrintRobot и предварительный расчёт</li><li>CRM, МИС, 1С и ЭДО</li><li>Доставка и статусы оплаты</li><li>Календарь загрузки, брендирование агентства и реферальные бонусы</li></ul></article>';
+}
+
+const screens = {
+  offers:renderOffers,order:renderOrders,files:renderWorkFiles,network:renderNetwork,share:renderShare,
+  incoming:renderIncoming,production:renderProduction,profile:renderProfile,queue:renderQueue,metrics:renderMetrics,settings:renderSettings
+};
+
+function renderWork(focus = false) {
+  const menu = navigation[role];
+  byId('work-nav').innerHTML = Object.entries(menu).map(([id,title])=>
+    '<button class="quiet" type="button" data-act="go:'+id+'" '+(id===route?'aria-current="page"':'')+'>'+title+'</button>').join('');
+  byId('workspace-title').textContent = menu[route];
+  workView.innerHTML = screens[route]();
+  if (focus) byId('workspace-title').focus();
+}
+
+async function updateWork(change, target = route) {
+  if (pageSaving) return;
+  pageSaving = true;
+  workspace.inert = true;
+  const next = structuredClone(work);
+  try {
+    change(next);
+    await transact('readwrite', store=>store.put(next,activeRecord.id+'-workspace'));
+    work = next;
+    route = target;
+    renderWork(true);
+    byId('work-note').textContent = 'Изменения сохранены в браузере.';
+  } catch {
+    byId('work-note').textContent = 'Изменения не сохранены. Повторите действие.';
+  } finally {
+    workspace.inert = false;
+    pageSaving = false;
+  }
+}
+
+byId('work-role').onchange = event => {
+  role = event.target.value;
+  route = Object.keys(navigation[role])[0];
+  byId('work-note').textContent='';
+  renderWork(true);
+};
+
+workspace.onchange = event => {
+  const field = event.target;
+  if (field.id === 'shop-select') {shopId=field.value; renderWork();}
+  if (field.dataset.quantity !== undefined) updateWork(next=>{next.quantities[Number(field.dataset.quantity)]=Number(field.value);});
+};
+
+function transition(next, id, status) {
+  const part = next.orders.find(o=>o.id===id);
+  if (!part) throw Error('Order missing');
+  part.status = status;
+  next.history.push(part.name+' · '+status);
+}
+
+async function repeatOrder() {
+  if (pageSaving) return;
+  pageSaving = true;
+  workspace.inert = true;
+  try {
+    const old = activeRecord;
+    const files = work.revisions.length ? [...old.files,work.revisions.at(-1).file] : old.files;
+    const ordered = confirmedSpec.positions.map((p,i)=>work.orders.flatMap(part=>part.items).find(row=>row.index===i)?.quantity || itemRuns(p)[0]);
+    const record = {...old, previous:{id:old.id, total:work.orders.reduce((sum,part)=>sum+part.amount,0), parts:work.orders.map(part=>part.name).join(' + '), quantities:ordered, version:work.approvedVersion}, id:'PR-'+crypto.getRandomValues(new Uint32Array(2)).join('-'), files,
+      brief:confirmedSpec.positions.map((p,i)=>ordered[i]+' шт. · '+p.name+' · '+p.requirements).join('\n')};
+    const draftSpec = {...confirmedSpec, confirmedAt:undefined, date:'', time:'', positions:confirmedSpec.positions.map((p,i)=>({...p,runs:String(ordered[i]),evidence:''}))};
+    await transact('readwrite', store=>{
+      store.put(record,'receipt');
+      store.put({...record,repeatOf:old.id},record.id+'-record');
+      store.put(old,old.id+'-record');
+      store.put(draftSpec,record.id+'-working');
+    });
+    workspace.hidden = true;
+    document.body.classList.remove('working');
+    showReceipt(record);
+    byId('reference').textContent += ' · Повтор заявки '+old.id;
+  } catch {
+    byId('work-note').textContent='Не удалось создать повтор. Попробуйте ещё раз.';
+  } finally {
+    workspace.inert = false;
+    pageSaving = false;
+  }
+}
+
+workspace.onclick = event => {
+  const id = event.target.closest('[data-act]')?.dataset.act;
+  if (!id || pageSaving) return;
+  const [kind,...args] = id.split(':');
+  const arg = args.join(':');
+  if (kind==='go') {route=arg; byId('work-note').textContent=''; renderWork(true); return;}
+  if (kind==='choose') {
+    const option=visibleOptions[Number(arg)];
+    if (!option || work.orders.length) return;
+    if (requestedDate() && option.date>requestedDate() && !byId('late-'+arg)?.checked) {
+      byId('work-note').textContent='Подтвердите новую дату получения перед выбором.';
+      byId('late-'+arg)?.focus();
+      return;
+    }
+    if (option.orders.some(part=>!activeQuote(work.quotes[part.id],demoDate(0)))) {
+      byId('work-note').textContent='Срок действия цены истёк. Запросите актуальное предложение.';
+      return;
+    }
+    updateWork(next=>{next.orders=option.orders.map(part=>({...part,status:'Ожидает подтверждения'})); next.history.push('Заказчик выбрал условия');},'order');
+    return;
+  }
+  const statuses={confirm:'Подтверждён',reject:'Отказ',produce:'В производстве',ready:'Готов',ship:'Передан в доставку'};
+  if (statuses[kind]) {updateWork(next=>transition(next,arg,statuses[kind]));return;}
+  if (kind==='demo-confirm') updateWork(next=>next.orders.filter(p=>p.status==='Ожидает подтверждения').forEach(p=>transition(next,p.id,'Подтверждён')));
+  if (kind==='demo-deliver') updateWork(next=>next.orders.filter(p=>p.status==='Подтверждён').forEach(p=>['В производстве','Готов','Передан в доставку'].forEach(status=>transition(next,p.id,status))));
+  if (kind==='receive') updateWork(next=>{next.orders.forEach(p=>transition(next,p.id,'Получен'));next.received=true;});
+  if (kind==='repeat-order') repeatOrder();
+  if (kind==='ask-approval') updateWork(next=>{next.approvalRequested=true;next.history.push('Макет передан на согласование');});
+  if (kind==='approve') updateWork(next=>{next.approvedVersion=next.fileVersion;next.history.push('Макет v'+next.fileVersion+' утверждён в печать');});
+  if (kind==='favorite') updateWork(next=>{const vendor=suppliers()[Number(arg)]; next.savedShops=next.savedShops.includes(vendor.id)?next.savedShops.filter(id=>id!==vendor.id):[...next.savedShops,vendor.id];});
+  if (kind==='decline-quote') updateWork(next=>{delete next.quotes[shopId];next.supplierStatuses[shopId]='Отказалась от расчёта';});
+  if (kind==='resolve') updateWork(next=>{next.operatorResolved=true;});
+  if (kind==='profile') updateWork(next=>{next.profileVisible=!next.profileVisible;});
+  if (kind==='subscription') updateWork(next=>{next.subscription='Продление отмечено в демо';});
+  if (kind==='print') window.print();
+};
+
+workspace.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(event.target);
+  const type = event.target.dataset.form;
+  if (type==='quote') {
+    const lines={};
+    for (const [key,value] of data) if(key.startsWith('line-') && value) lines[key.slice(5)]=Math.round(Number(value)*100);
+    if (!Object.keys(lines).length) {byId('work-note').textContent='Укажите цену хотя бы для одного тиража.';return;}
+    if(data.get('date')<demoDate(0)){byId('work-note').textContent='Укажите дату получения в будущем.';return;}
+    updateWork(next=>{next.quotes[shopId]={lines,shipping:Math.round(Number(data.get('shipping'))*100),date:data.get('date'),validUntil:data.get('valid'),tax:data.get('tax')};});
+  }
+  if (type==='upload') {
+    const file=data.get('file');
+    if (!file?.size || file.size>MAX_SIZE){byId('work-note').textContent='Выберите файл до 10 МБ.';return;}
+    updateWork(next=>{next.fileVersion++;next.revisions.push({version:next.fileVersion,name:file.name,file});next.approvedVersion=null;next.approvalRequested=false;});
+  }
+  if (type==='colleague') updateWork(next=>{next.colleagues=[...new Set([...next.colleagues,data.get('email').toLowerCase()])];});
+  if (type==='question') updateWork(next=>{next.messages.push({id:shopId,text:data.get('question')});});
+  if (type==='note') updateWork(next=>{next.notes.push(data.get('note'));});
+  if (type==='share') {
+    const share={title:data.get('title').trim(),total:Math.round(Number(data.get('price'))*100)};
+    if (!share.title || !Number.isSafeInteger(share.total)) return;
+    const url=new URL(location.href);
+    url.hash='offer='+encodeURIComponent(JSON.stringify(share));
+    byId('shared-output').innerHTML='<article><h3>'+escapeText(share.title)+'</h3><p class="total">'+money(share.total)+'</p><a href="'+escapeText(url.href)+'" target="_blank" rel="noopener">Открыть клиентскую версию</a> <span class="hint">Локальная ссылка открывается с этим HTML-файлом.</span></article>';
+  }
+};
+
+function openSharedOffer() {
+  if (!location.hash.startsWith('#offer=')) return false;
+  try {
+    const offer=JSON.parse(decodeURIComponent(location.hash.slice(7)));
+    if (typeof offer.title!=='string' || offer.title.length>120 || !Number.isSafeInteger(offer.total) || offer.total<0) return false;
+    hideJourney();
+    document.body.classList.add('working');
+    workspace.hidden=false;
+    byId('workspace-title').textContent='Предложение на печать';
+    document.querySelector('.workbar').hidden=true;
+    workView.innerHTML='<article><h3>'+escapeText(offer.title)+'</h3><p class="total">'+money(offer.total)+'</p></article>'+action('print','Печать / сохранить PDF',true);
+    workspace.onclick=event=>{if(event.target.closest('[data-act="print"]')) window.print();};
+    return true;
+  } catch {return false;}
+}
+
+if (!openSharedOffer()) {
+  form.inert = true;
+  restore().finally(() => { form.inert = false; });
+}
+</script>
+</body>
+</html>
