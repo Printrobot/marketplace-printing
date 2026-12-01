@@ -1,0 +1,22 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Marketplace-printing · Путь закупки</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f4ef;color:#162727;font:17px/1.55 Inter,Arial,sans-serif}main{max-width:800px;margin:6vh auto;background:white;padding:clamp(20px,5vw,56px);border-top:5px solid #175647}nav{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0;color:#586360;font-size:14px}.on{font-weight:bold;color:#174c3e;border-bottom:2px solid}h1{font-size:clamp(32px,6vw,48px);line-height:1.15}small{color:#48635a}blockquote,article{margin:16px 0;padding:16px 20px;background:#eef5f1;border-left:3px solid #437967}button,select{font:inherit;padding:9px 14px}button{background:#164f42;color:white;border:0;border-radius:4px;cursor:pointer;margin:8px 8px 0 0}button:focus-visible,select:focus-visible{outline:3px solid #ae5700}label{display:block}</style><main></main><script>const root=document.querySelector('main');
+const titles=['Заявка','Исполнители','Предложения','Заказ','Повтор'];
+const history=[];
+let step=0, quantity=500, split=false, choice='a', approved=false, repeat=false;
+function price(n){return n.toLocaleString('ru-RU')+' ₽'}
+function totals(){const cards=quantity===500?2000:3000;return [3000+cards+400,2600+300+cards+400]}
+function button(action,label){return '<button data-action="'+action+'">'+label+'</button>'}
+function render(){
+ const costs=totals();
+ const q='<label>Тираж визиток <select id="qty"><option '+(quantity===500?'selected':'')+'>500</option><option '+(quantity===1000?'selected':'')+'>1000</option></select></label>';
+ const supplier=choice==='a'?'Типография А':'Типографии А и Б';
+ const sections=[
+ '<p>Исходное обращение</p><blockquote>Нужны 10 плакатов А2 и визитки на выставку. Посчитайте 500 и 1 000 штук. Доставка в Москву к 12 марта.</blockquote><p>Клиент подтвердил два альтернативных тиража визиток. На следующем экране выберите, кому передать позиции.</p>'+button('next','Проверить получателей'),
+ '<p><strong>Типография А</strong> · плакаты и визитки · получает оба макета.</p><label><input id="split" type="checkbox" '+(split?'checked':'')+'> Пригласить типографию Б для расчёта плакатов и разрешить разделение</label><p>Б получит только макет плаката.</p>'+button('next','Подтвердить ТЗ и увидеть пример ответов'),
+ q+'<article><strong>Весь комплект у А · '+price(costs[0])+'</strong><p>Одна доставка, получение 11 марта.</p>'+button('a','Выбрать А')+'</article>'+(split?'<article><strong>Плакаты у Б, визитки у А · '+price(costs[1])+'</strong><p>Две доставки, получение 13 марта. Потребуется согласовать перенос срока.</p>'+button('b','Согласен на 13 марта · выбрать А и Б')+'</article>':''),
+ '<p>'+supplier+' · '+price(costs[choice==='a'?0:1])+' · '+quantity+' визиток и 10 плакатов.</p><p>'+ (approved?'Исполнители подтвердили условия. Заказ сохранён в истории.':'Ожидается подтверждение условий от выбранных исполнителей.')+'</p>'+(approved?button('repeat','Повторить заказ'):button('confirm','Смоделировать подтверждение исполнителей')),
+ '<p>Новый черновик по прошлому заказу. Плакаты и макеты перенесены. Задайте тираж для нового расчёта.</p>'+q+'<p>Прежний заказ сохранён. Новая цена, срок и допуск макета требуют подтверждения.</p>'+button('sendRepeat','Выбрать получателей повтора')
+ ];
+ root.innerHTML='<small>Marketplace-printing · Демонстрационные данные</small><nav>'+titles.map((v,i)=>'<span class="'+(step===i?'on':'')+'">'+v+'</span>').join('')+'</nav><h1>'+titles[step]+(repeat&&step<4?' · повтор':'')+'</h1>'+sections[step]+(step>0&&step<3?button('back','Назад'):'')+(history.length?'<details><summary>История подтверждённых заказов</summary>'+history.map((h,i)=>'<p>№ '+(i+1)+' · 10 плакатов и '+h.quantity+' визиток · '+price(h.total)+'</p>').join('')+'</details>':'');
+}
+root.addEventListener('change',e=>{if(e.target.id==='qty'){quantity=Number(e.target.value);render()}if(e.target.id==='split')split=e.target.checked});
+root.addEventListener('click',e=>{const a=e.target.dataset.action;if(!a)return;if(a==='next')step++;if(a==='back')step--;if(a==='a'||a==='b'){choice=a;step=3}if(a==='confirm'&&!approved){approved=true;history.push({quantity,choice,total:totals()[choice==='a'?0:1]})}if(a==='repeat')step=4;if(a==='sendRepeat'){step=1;approved=false;repeat=true;split=false;choice='a'}render()});render();</script></html>
