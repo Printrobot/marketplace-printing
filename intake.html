@@ -36,6 +36,11 @@ button:disabled{opacity:.6;cursor:wait}.quiet{background:#fff;color:var(--green)
 #review .position>button{margin-top:12px}
 #review .remove-position{background:#fff;color:var(--green);border-color:var(--line)}
 #review-source,#spec-summary{white-space:pre-wrap;overflow-wrap:anywhere}
+#suppliers article{border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+#suppliers h3{margin:0 0 6px}
+#suppliers .check{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin:8px 0;overflow-wrap:anywhere}
+#suppliers input[type=checkbox]{width:auto;margin:5px 0 0}
+#supplier-summary{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -96,8 +101,33 @@ button:disabled{opacity:.6;cursor:wait}.quiet{background:#fff;color:var(--green)
 <section id="spec-preview" hidden aria-labelledby="spec-title">
 <h3 id="spec-title" tabindex="-1">Проверьте перед подтверждением</h3>
 <p id="spec-summary"></p>
-<div class="actions"><button id="confirm-spec" type="button">Подтвердить ТЗ</button><button class="quiet" id="edit-spec" type="button">Редактировать</button><button class="quiet" id="preview-back" type="button" hidden>К заявке</button></div>
+<div class="actions"><button id="confirm-spec" type="button">Подтвердить ТЗ</button><button class="quiet" id="edit-spec" type="button">Редактировать</button><button id="open-suppliers" type="button" hidden>Подобрать типографии</button><button class="quiet" id="preview-back" type="button" hidden>К заявке</button></div>
 </section>
+</section>
+<section id="suppliers" hidden aria-labelledby="supplier-title">
+<h2 id="supplier-title" tabindex="-1">Кому направить запрос?</h2>
+<p class="hint">Каталог содержит демонстрационные профили. Возможность производства и срок уточнит исполнитель.</p>
+<div id="supplier-edit">
+<label class="check"><input type="checkbox" id="allow-split"> Разрешить предложения на отдельные изделия</label>
+<div id="supplier-cards"></div>
+<form id="own-supplier">
+<h3>Пригласить свою типографию</h3>
+<label for="own-email">Почта типографии</label>
+<input id="own-email" type="email" required maxlength="254" placeholder="order@printshop.ru">
+<div class="actions"><button type="submit" class="quiet">Добавить в список</button></div>
+</form>
+</div>
+<section id="supplier-preview" hidden aria-labelledby="supplier-preview-title">
+<h3 id="supplier-preview-title" tabindex="-1"></h3>
+<p id="supplier-summary"></p>
+</section>
+<p id="supplier-error" role="alert" class="error" hidden></p>
+<div class="actions">
+<button type="button" id="preview-suppliers">Проверить отправку</button>
+<button type="button" id="save-suppliers" hidden>Подтвердить получателей</button>
+<button type="button" id="edit-suppliers" class="quiet" hidden>Изменить получателей</button>
+<button type="button" id="back-spec" class="quiet">К ТЗ</button>
+</div>
 </section>
 </section>
 </main>
@@ -199,6 +229,11 @@ for (const field of [brief, email]) {
 }
 
 function showReceipt(record) {
+  if (activeRecord?.id !== record.id) {
+    selectedSuppliers.clear();
+    ownSuppliers = [];
+    byId('allow-split').checked = false;
+  }
   activeRecord = record;
   byId('open-review').textContent = 'Уточнить или открыть ТЗ';
   form.hidden = true;
@@ -407,7 +442,7 @@ function showPreview(data, confirmed) {
   byId('spec-preview').hidden = false;
   byId('spec-title').textContent = confirmed ? 'ТЗ подтверждено' : 'Проверьте перед подтверждением';
   byId('confirm-spec').hidden = byId('edit-spec').hidden = confirmed;
-  byId('preview-back').hidden = !confirmed;
+  byId('preview-back').hidden = byId('open-suppliers').hidden = !confirmed;
   byId('spec-title').focus();
 }
 
@@ -510,6 +545,205 @@ byId('confirm-spec').onclick = async () => {
     pageSaving = false;
     byId('confirm-spec').disabled = byId('edit-spec').disabled = false;
   }
+};
+
+
+const catalog = [
+  {id:'list', name:'Лист', profile:'Листовая печать · каталоги, плакаты, визитки', kinds:['каталог','плакат','визит']},
+  {id:'format', name:'Формат', profile:'Широкоформатная печать · плакаты', kinds:['плакат']},
+  {id:'paper', name:'Бумажная мастерская', profile:'Упаковка · пакеты с логотипом', kinds:['пакет']}
+];
+const supplierPage = byId('suppliers');
+let selectedSuppliers = new Map();
+let ownSuppliers = [];
+let dispatch;
+
+function eligiblePositions(shop, spec, split) {
+  const all = spec.positions.map((_, index) => index);
+  if (!shop.kinds) return all;
+  const matching = all.filter(index => shop.kinds.some(kind => spec.positions[index].name.toLowerCase().includes(kind)));
+  return split || matching.length === all.length ? matching : [];
+}
+
+function node(tag, value) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  return element;
+}
+
+function checkbox(label, checked, onChange) {
+  const wrapper = node('label', '');
+  wrapper.className = 'check';
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = checked;
+  input.onchange = () => onChange(input.checked);
+  wrapper.append(input, node('span', label));
+  return wrapper;
+}
+
+function allSuppliers() {
+  return [...catalog, ...ownSuppliers];
+}
+
+function renderSuppliers(focusId) {
+  const split = byId('allow-split').checked;
+  const cards = allSuppliers().map((shop, index) => {
+    const eligible = eligiblePositions(shop, confirmedSpec, split);
+    const selection = selectedSuppliers.get(shop.id);
+    const card = node('article', '');
+    card.append(node('h3', shop.name), node('p', shop.profile));
+    if (!eligible.length) {
+      card.append(node('p', split ? 'В профиле нет изделий из запроса.' : 'Профиль не покрывает весь заказ.'));
+      return card;
+    }
+    const pick = checkbox('Пригласить «' + shop.name + '»', Boolean(selection), checked => {
+      if (checked) selectedSuppliers.set(shop.id, {positions:[...eligible], files:[]});
+      else selectedSuppliers.delete(shop.id);
+      renderSuppliers('pick-' + index);
+    });
+    pick.firstChild.id = 'pick-' + index;
+    card.append(pick);
+    if (!selection) return card;
+    if (split) {
+      card.append(node('h4','Изделия'));
+      for (const i of eligible) {
+        card.append(checkbox(confirmedSpec.positions[i].name + ' · ' + confirmedSpec.positions[i].runs + ' шт.', selection.positions.includes(i), checked => {
+          selection.positions = checked ? [...selection.positions,i] : selection.positions.filter(value => value !== i);
+        }));
+      }
+    } else {
+      card.append(node('p','Получит все изделия.'));
+    }
+    if (activeRecord.files.length) {
+      card.append(node('h4','Вложения для этого получателя'));
+      activeRecord.files.forEach((file, i) => card.append(checkbox(file.name, selection.files.includes(i), checked => {
+        selection.files = checked ? [...selection.files,i] : selection.files.filter(value => value !== i);
+      })));
+    }
+    return card;
+  });
+  byId('supplier-cards').replaceChildren(...cards);
+  if (focusId) byId(focusId)?.focus();
+}
+
+function showSupplierMode(mode) {
+  byId('supplier-edit').hidden = mode !== 'edit';
+  byId('supplier-preview').hidden = mode === 'edit';
+  byId('preview-suppliers').hidden = mode !== 'edit';
+  byId('save-suppliers').hidden = byId('edit-suppliers').hidden = mode !== 'preview';
+  message('supplier-error', '');
+}
+
+function showDispatch(data, saved) {
+  showSupplierMode(saved ? 'saved' : 'preview');
+  byId('supplier-preview-title').textContent = saved ? 'Получатели подтверждены' : 'Что получит каждый исполнитель';
+  const rows = data.recipients.map(r => [r.name,
+    ...r.positions.map(p => p.name + ' · ' + p.runs + ' шт.'),
+    'Вложения — ' + (r.files.join(', ') || 'без вложений')
+  ].join('\n'));
+  rows.push('Получение — ' + data.place + ' · ' + (data.date || 'ближайшая возможная дата'));
+  if (saved) rows.push('Выбор сохранён в браузере. Приглашения появятся у исполнителей после подключения сервиса отправки.');
+  byId('supplier-summary').textContent = rows.join('\n\n');
+  byId('supplier-preview-title').focus();
+}
+
+byId('open-suppliers').onclick = async () => {
+  if (pageSaving) return;
+  pageSaving = true;
+  try {
+    dispatch = await transact('readonly', store => store.get(activeRecord.id + '-recipients'));
+    byId('review').hidden = true;
+    supplierPage.hidden = false;
+    if (dispatch) {
+      showDispatch(dispatch, true);
+    } else {
+      showSupplierMode('edit');
+      renderSuppliers();
+      byId('supplier-title').focus();
+    }
+  } catch {
+    message('review-error', 'Не удалось открыть список получателей. Повторите попытку.');
+  } finally {
+    pageSaving = false;
+  }
+};
+
+byId('allow-split').onchange = () => {
+  const split = byId('allow-split').checked;
+  for (const shop of allSuppliers()) {
+    const selection = selectedSuppliers.get(shop.id);
+    if (!selection) continue;
+    const eligible = eligiblePositions(shop, confirmedSpec, split);
+    if (!eligible.length) selectedSuppliers.delete(shop.id);
+    else if (!split) selection.positions = eligible;
+  }
+  renderSuppliers();
+};
+
+byId('own-supplier').onsubmit = event => {
+  event.preventDefault();
+  const field = byId('own-email');
+  const address = field.value.trim().toLowerCase();
+  if (ownSuppliers.some(shop => shop.id === address)) {
+    message('supplier-error', 'Этот адрес уже добавлен.');
+    return;
+  }
+  const shop = {id:address, name:address, profile:'Приглашение по вашему адресу · возможности уточнит типография'};
+  ownSuppliers.push(shop);
+  selectedSuppliers.set(shop.id, {positions:eligiblePositions(shop, confirmedSpec, false), files:[]});
+  field.value = '';
+  message('supplier-error', '');
+  renderSuppliers('pick-' + (allSuppliers().length - 1));
+};
+
+byId('preview-suppliers').onclick = () => {
+  const split = byId('allow-split').checked;
+  const recipients = allSuppliers().flatMap(shop => {
+    const selected = selectedSuppliers.get(shop.id);
+    if (!selected) return [];
+    return [{id:shop.id,name:shop.name,positions:selected.positions.map(index => ({
+      index, ...confirmedSpec.positions[index]
+    })), files:selected.files.map(index => activeRecord.files[index].name), fileIndexes:[...selected.files]}];
+  });
+  if (!recipients.length || recipients.some(recipient => !recipient.positions.length)) {
+    message('supplier-error', 'Выберите получателей и хотя бы одно изделие для каждого.');
+    return;
+  }
+  const covered = new Set(recipients.flatMap(recipient => recipient.positions.map(position => position.index)));
+  if (covered.size < confirmedSpec.positions.length) {
+    const remaining = confirmedSpec.positions.filter((_,index) => !covered.has(index));
+    message('supplier-error', 'Добавьте получателя для изделий: ' + remaining.map(position => position.name).join(', ') + '.');
+    return;
+  }
+  dispatch = {split, recipients, place:confirmedSpec.place, date:confirmedSpec.date};
+  showDispatch(dispatch, false);
+};
+
+byId('edit-suppliers').onclick = () => {
+  showSupplierMode('edit');
+  byId('allow-split').focus();
+};
+
+byId('save-suppliers').onclick = async () => {
+  if (pageSaving) return;
+  pageSaving = true;
+  byId('save-suppliers').disabled = byId('edit-suppliers').disabled = byId('back-spec').disabled = true;
+  try {
+    await transact('readwrite', store => store.put(dispatch, activeRecord.id + '-recipients'));
+    showDispatch(dispatch, true);
+  } catch {
+    message('supplier-error', 'Не удалось сохранить получателей. Повторите попытку.');
+  } finally {
+    byId('save-suppliers').disabled = byId('edit-suppliers').disabled = byId('back-spec').disabled = false;
+    pageSaving = false;
+  }
+};
+
+byId('back-spec').onclick = () => {
+  supplierPage.hidden = true;
+  byId('review').hidden = false;
+  showPreview(confirmedSpec, true);
 };
 
 form.inert = true;
