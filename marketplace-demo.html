@@ -54,7 +54,7 @@ body.working main{grid-template-columns:1fr;padding-block:26px}body.working .int
 </style>
 </head>
 <body>
-<header><div class="bar"><div class="brand">Print<span>robot</span></div><button class="quiet" type="button" id="workspace-open" hidden>Кабинет</button></div></header>
+<header><div class="bar"><div class="brand">Print<span>robot</span></div><button class="quiet" type="button" id="archive-open">Мои закупки</button><button class="quiet" type="button" id="workspace-open" hidden>Кабинет</button></div></header>
 <main>
 <section class="intro" aria-labelledby="heading">
 <h1 id="heading">Найдите типографию для вашего заказа</h1>
@@ -291,6 +291,7 @@ form.addEventListener('submit', async event => {
   try {
     await transact('readwrite', store => {
       store.put(record, 'receipt');
+      store.put(record, record.id + '-record');
       const sample = fixture();
       if (record.brief === sample.record.brief && record.email === sample.record.email) {
         store.put({...sample.spec, confirmedAt:undefined}, record.id + '-working');
@@ -844,6 +845,7 @@ async function startDemo(openCabinet) {
       const prepared = initialWork(spec,true);
       await transact('readwrite', store => {
         store.put(record, 'receipt');
+      store.put(record, record.id + '-record');
         store.put(spec, record.id + '-confirmed');
         store.put(vendor, record.id + '-recipients');
         store.put(prepared, record.id + '-workspace');
@@ -1251,6 +1253,54 @@ function openSharedOffer() {
     return true;
   } catch {return false;}
 }
+
+
+const archive = document.createElement('dialog');
+archive.setAttribute('aria-labelledby','archive-title');
+archive.style.cssText='max-width:min(700px,94vw);width:100%;border:1px solid #879c90;border-radius:12px;padding:24px;color:var(--ink)';
+archive.innerHTML='<h2 id="archive-title">Мои закупки</h2><label>Поиск по номеру или описанию<input id="archive-search" type="search"></label><div id="archive-list"></div><button class="quiet" id="archive-close">Закрыть</button>';
+document.body.append(archive);
+let archiveRows=[];
+function drawArchive(){
+  const query=byId('archive-search').value.trim().toLowerCase();
+  const matches=archiveRows.filter(r=>(r.id+' '+r.brief).toLowerCase().includes(query));
+  byId('archive-list').replaceChildren(...matches.map(record=>{
+    const row=document.createElement('article');
+    row.append(node('p',record.brief),node('small',record.id+' · '+record.email));
+    const open=node('button','Открыть заявку');
+    open.className='quiet';
+    open.style.margin='8px';
+    open.onclick=async()=>{
+      open.disabled=true;
+      try{
+        await transact('readwrite',store=>store.put(record,'receipt'));
+        archive.close();
+        workspace.hidden=true;
+        document.body.classList.remove('working');
+        hideJourney();
+        showReceipt(record);
+      }catch{open.textContent='Повторить открытие';open.disabled=false}
+    };
+    row.append(open);
+    return row;
+  }));
+  if(!matches.length)byId('archive-list').append(node('p',query?'Совпадений нет.':'Здесь появятся сохранённые заявки.'));
+}
+byId('archive-open').onclick=async()=>{
+  archive.showModal();
+  byId('archive-search').value='';
+  byId('archive-search').focus();
+  byId('archive-list').textContent='Загружаем заявки…';
+  try{
+    const keys=await transact('readonly',store=>store.getAllKeys());
+    const rows=await Promise.all(keys.filter(k=>k==='receipt'||String(k).endsWith('-record')).map(k=>transact('readonly',store=>store.get(k))));
+    archiveRows=[...new Map(rows.filter(Boolean).map(r=>[r.id,r])).values()];
+    drawArchive();
+  }catch{byId('archive-list').textContent='Не удалось открыть историю. Закройте окно и повторите попытку.'}
+};
+byId('archive-close').onclick=()=>archive.close();
+byId('archive-search').oninput=drawArchive;
+if(location.hash.startsWith('#offer='))byId('archive-open').hidden=true;
 
 if (!openSharedOffer()) {
   form.inert = true;
