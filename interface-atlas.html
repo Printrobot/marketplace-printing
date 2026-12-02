@@ -33,7 +33,52 @@ page(0,'tracking','Исполнение по частям','EX–0252 / Разд
 page(0,'team','Типографии и коллеги','Студия «Среда» / Команда проекта',()=>columns(card('Мои типографии',kv('Лист','12 заказов')+kv('Формат','5 заказов')+link('profile','Посмотреть профиль')),card('Доступ к проекту',kv('Анна','Размещение и цены')+kv('Алексей','Согласование макетов')+field('Пригласить коллегу','designer@example.com'))));
 page(0,'share','Предложение для клиента','Агентство / Документы',()=>columns(card('Настройки документа',field('Получатель','Отдел маркетинга')+field('Цена клиенту','6 800 ₽')+field('Доступ','Просмотр сметы')+link('quote-public','Открыть глазами клиента')),card('Внутренний расчёт',kv('Закупка','5 400 ₽')+kv('Цена клиенту','6 800 ₽')+kv('Разница','1 400 ₽'))));
 page(0,'quote-public','Коммерческое предложение','Внешний вид документа для клиента',()=>card('Печатные материалы к выставке',kv('Плакаты','10 шт. · А2')+kv('Визитки','500 шт.')+kv('Доставка','Казань · 11 марта')+'<div class="price">6 800 ₽</div><button onclick="window.print()">Печать / PDF</button>'));
-page(1,'inbox','Входящие запросы','Лист / Отдел продаж',()=>card('Очередь менеджера',field('Фильтр','Мои запросы · ответ сегодня')+table(['Запрос','До ответа','Менеджер','Действие'],[['EX–0248 · выставка','Сегодня, 15:00','Ирина',link('calculate','Рассчитать')],['KT–0187 · каталог','Сегодня, 17:30','Михаил',link('shop-order','Проверить заказ')],['SB–0021 · ламинация','Завтра','Свободен',link('sub','Субподряд')]])));
+
+const leads=[
+ {id:'EX–0248',name:'Плакаты и визитки',client:'Студия «Среда»',time:'Сегодня, 15:00',owner:'Ирина',state:'К расчёту',spec:'10 плакатов А2 и 500 визиток. Доставка в Казань до 12 марта.',amount:5400,delivery:'11 марта',answer:'Плакаты 3 000 ₽, визитки 2 000 ₽, доставка 400 ₽.'},
+ {id:'KT–0191',name:'Каталог весенней коллекции',client:'Бюро «Форма»',time:'Сегодня, 15:30',owner:'Свободен',state:'Уточнить ТЗ',spec:'800 каталогов А5, 48 полос, отдельная обложка, печать 4+4. Скрепление заказчик не указал.',question:'Какое скрепление рассчитать: скобу или клеевое?',amount:48000,delivery:'16 марта',answer:'Стоимость за весь тираж с доставкой.'},
+ {id:'SB–0021',name:'Ламинация обложек',client:'Типография «Вектор»',time:'Завтра, 11:00',owner:'Михаил',state:'К расчёту',spec:'850 листов 320 × 450 мм. Матовая плёнка с одной стороны, самовывоз.',amount:8500,delivery:'10 марта',answer:'10 ₽ за лист. Самовывоз.'}
+];
+let leadIndex=0, queueFilter='Все', queueSearch='';
+const uiText=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+function leadRows(){
+ const list=leads.map((lead,i)=>({lead,i})).filter(({lead})=>
+ (queueFilter==='Все'||lead.state===queueFilter||(queueFilter==='Мои'&&lead.owner==='Ирина'))&&
+ (lead.id+' '+lead.name+' '+lead.client).toLowerCase().includes(queueSearch.toLowerCase()));
+ return list.length?table(['Запрос / заказчик','Ответить до','Ответственный','Состояние',''],list.map(({lead:r,i})=>[
+ '<strong>'+r.name+'</strong><small>'+r.id+' · '+r.client+'</small>',r.time,r.owner,
+ r.state==='Уточнить ТЗ'?'<span class="warn">'+r.state+'</span>':tag(r.state),
+ '<button data-lead="'+i+'">Открыть</button>'])):'<p>Запросов с такими условиями нет.</p>';
+}
+page(1,'inbox','Входящие запросы','Лист / Отдел продаж · Ирина',()=>card('Запросы по сроку ответа',
+ '<div class="brief"><label>Поиск по заказу или клиенту<input id="lead-search" value="'+uiText(queueSearch)+'"></label><label>Показать<select id="lead-filter">'+['Все','Мои','К расчёту','Уточнить ТЗ','Ждём клиента','Цена отправлена','Отказ'].map(v=>'<option '+(v===queueFilter?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div><div id="lead-rows">'+leadRows()+'</div>'));
+page(1,'lead','Карточка входящего запроса','Лист / Работа с клиентом',()=>{
+ const r=leads[leadIndex];
+ const closed=['Цена отправлена','Отказ'].includes(r.state);
+ let response= closed?card(r.state,r.state==='Отказ'?kv('Причина',uiText(r.reason)):kv('Итого за тираж',bagMoney(r.amount))+kv('Получение',uiText(r.delivery))+kv('Условия',uiText(r.answer))):
+ r.state==='Ждём клиента'?card('Переписка','<blockquote>'+uiText(r.question)+'</blockquote><p>Ожидается ответ заказчика.</p><button id="client-demo">Показать демо-ответ клиента</button>'):
+ r.state==='Уточнить ТЗ'?card('Уточнение до расчёта','<p class="alert">Скрепление влияет на цену и срок изготовления.</p><label>Вопрос заказчику<textarea id="lead-question">'+uiText(r.question)+'</textarea></label><button id="ask-lead">Отправить вопрос</button>'):
+ card('Ответ заказчику','<form id="lead-price"><label>Цена с доставкой, ₽<input name="amount" type="number" min="1" required value="'+r.amount+'"></label><label>Получение<input name="delivery" required value="'+uiText(r.delivery)+'"></label><label>Состав цены и условия<textarea name="answer" required>'+uiText(r.answer)+'</textarea></label><button>Отправить расчёт</button></form>');
+ return columns(card(r.name,tag(r.state)+kv('Запрос',r.id)+kv('Заказчик',r.client)+kv('Ответить до',r.time)+kv('Ответственный',r.owner)+'<p>'+r.spec+'</p>'+(r.reply?'<blockquote>'+r.reply+'</blockquote>':'')+(!closed&&r.owner!=='Ирина'?'<button id="take-lead">Взять в работу</button>':'')),response)+
+ (!closed?'<details><summary>Отказаться от запроса</summary><label>Причина<input id="lead-reason" value="Нет свободной мощности к указанной дате"></label><button id="decline-lead">Зафиксировать отказ</button></details>':'')+link('inbox','К очереди');
+});
+document.addEventListener('input',e=>{if(e.target.id==='lead-search'){queueSearch=e.target.value;document.getElementById('lead-rows').innerHTML=leadRows()}});
+document.addEventListener('change',e=>{if(e.target.id==='lead-filter'){queueFilter=e.target.value;document.getElementById('lead-rows').innerHTML=leadRows()}});
+document.addEventListener('click',e=>{
+ const r=leads[leadIndex];
+ if(e.target.dataset.lead!==undefined){leadIndex=Number(e.target.dataset.lead);location.hash='lead';return}
+ switch(e.target.id){
+ case 'take-lead':r.owner='Ирина';break;
+ case 'ask-lead':{const q=document.getElementById('lead-question').value.trim();if(!q)return;r.question=q;r.state='Ждём клиента';break}
+ case 'client-demo':r.reply='Заказчик: рассчитайте клеевое скрепление.';r.state='К расчёту';break;
+ case 'decline-lead':{const reason=document.getElementById('lead-reason').value.trim();if(!reason)return;r.reason=reason;r.state='Отказ';break}
+ default:return;
+ }
+ draw();
+});
+document.addEventListener('submit',e=>{if(e.target.id!=='lead-price')return;e.preventDefault();const d=new FormData(e.target);
+ Object.assign(leads[leadIndex],{amount:Number(d.get('amount')),delivery:d.get('delivery'),answer:d.get('answer'),state:'Цена отправлена',owner:'Ирина'});draw()});
+
 page(1,'calculate','Ответ на запрос','Лист / EX–0248',()=>columns(card('Задание заказчика',kv('Плакаты','10 шт. А2')+kv('Визитки','500 или 1 000 шт.')+file('Плакаты.pdf','Разрешённое вложение','Для расчёта')),card('Коммерческие условия',field('Плакаты · весь тираж','3 000 ₽')+field('Визитки · 500 / 1 000','2 000 / 3 000 ₽')+field('Доставка','400 ₽')+field('Дата получения','11 марта')+field('Условие замены или вопрос','Без замены материала')+link('compare','Посмотреть сравнение'))));
 page(1,'shop-order','Производственный заказ','Лист / KT–0187',()=>card('Запуск каталога',table(['Компонент','Версия','Допуск'],[['Блок','v2',tag('Утверждён')],['Обложка','v3','Ждёт согласования']])+kv('Ответственный','Михаил')+kv('Следующее действие','Получить допуск обложки')+link('proof','Открыть версии')));
 page(1,'profile','Профиль типографии','Публичная витрина / Лист',()=>columns(card('Лист','<p>Листовая офсетная и цифровая печать · Казань</p>'+kv('Продукция','Каталоги, визитки, плакаты')+kv('Отделка','Ламинация до А3')+kv('Получение','Доставка или самовывоз')+link('entry','Запросить расчёт')),card('Примеры работ',file('Каталог коллекции','48 полос · КБС','Портфолио')+file('Комплект выставки','Плакаты и визитки','Портфолио'))));
