@@ -72,7 +72,77 @@ page(0,'bag-review','Проверьте задание перед отправк
 page(1,'bag-manager','Расчёт бумажных пакетов','Бумажная мастерская / Входящий PK–0200',()=>columns(
  card('Задание заказчика',handoff()+refs()+'<details><summary>Исходное обращение</summary><p>'+safe(bag.brief)+'</p></details>'),
  card('Предложение типографии',edit('stock','Предлагаемые материалы и ручки')+edit('unit','Цена за пакет, ₽')+edit('shipping','Доставка за весь тираж, ₽')+edit('arrival','Дата получения')+'<p>Итого с доставкой</p><div class="price" id="bag-total">'+total()+'</div>'+link('bag-answer','Посмотреть ответ глазами клиента'))));
-page(0,'bag-answer','Предложение получено','PK–0200 / Кабинет заказчика',()=>card('Бумажная мастерская','<div class="price">'+total()+'</div>'+kv('Тираж',safe(bag.count)+' шт.')+kv('Материал и конструкция',safe(bag.stock))+kv('Цена за единицу',safe(bag.unit)+' ₽')+kv('Доставка',safe(bag.shipping)+' ₽')+kv('Получение',safe(bag.arrival)+' · '+safe(bag.place))+link('bag-review','Сверить с заданием')));
+page(0,'bag-answer','Предложение получено','PK–0200 / Кабинет заказчика',()=>card('Бумажная мастерская','<div class="price">'+total()+'</div>'+kv('Тираж',safe(bag.count)+' шт.')+kv('Материал и конструкция',safe(bag.stock))+kv('Цена за единицу',safe(bag.unit)+' ₽')+kv('Доставка',safe(bag.shipping)+' ₽')+kv('Получение',safe(bag.arrival)+' · '+safe(bag.place))+link('bag-expand','Запросить ещё два расчёта')+' '+link('bag-review','Сверить с заданием')));
+
+const extraShops=['КрафтПринт','Пакетное бюро'];
+let invited=[true,true], chosen=0, ordered=null, repeatDraft=null, repeatSubmitted=null;
+const numberValue=v=>Number(String(v).replace(/\s/g,'').replace(',','.'));
+function offers(){
+  return [
+    {name:'Бумажная мастерская',unit:amount('unit'),freight:amount('shipping'),arrival:bag.arrival,stock:bag.stock},
+    {name:extraShops[0],unit:155,freight:1500,arrival:'16 марта',stock:'Крафт 140 г/м², усиленное дно, крученые ручки'},
+    {name:extraShops[1],unit:149,freight:null,arrival:'По согласованию',stock:'Предложена замена на бумагу 120 г/м². Нагрузку требуется подтвердить'}
+  ];
+}
+function snapshot(i){
+ const offer=offers()[i];
+ return {...bag,...offer,count:amount('count'),sum:offer.freight===null?null:amount('count')*offer.unit+offer.freight};
+}
+function historic(){return ordered||snapshot(0)}
+function repeatData(){
+ if(!repeatDraft){const h=historic();repeatDraft={count:String(h.count+100),date:'22 апреля',place:h.place,file:'Логотип-апрель.pdf',target:h.name}}
+ return repeatDraft;
+}
+const repeatField=(key,label)=>'<label>'+label+'<input data-repeat="'+key+'" value="'+safe(repeatData()[key])+'"></label>';
+page(0,'bag-expand','Дополнительные получатели','PK–0200 / Подбор',()=>card('С кем сравнить первый ответ?',kv('Первый ответ получен','Бумажная мастерская')+
+ extraShops.map((name,i)=>'<label><input type="checkbox" data-extra="'+i+'" '+(invited[i]?'checked':'')+'> '+name+'</label>').join('')+
+ '<p>Выбранные типографии получат то же ТЗ, фото пакета и логотип. Цены других участников доступны заказчику.</p>'+link('bag-compare','Посмотреть ответы на это ТЗ')));
+page(0,'bag-compare','Сравнение расчётов на пакеты','PK–0200 / Предложения',()=>'<div class="brief"><div><small>Заказ</small><strong>'+safe(bag.count)+' пакетов</strong></div><div><small>Нужны на руках</small><strong>'+safe(bag.due)+'</strong></div><div><small>Получение</small><strong>'+safe(bag.place)+'</strong></div></div>'+
+ columns(...offers().flatMap((offer,i)=>{
+ if(i && !invited[i-1])return [];
+ const quote=snapshot(i);
+ return [card(safe(offer.name),(quote.sum===null?'<span class="warn">Требует уточнения</span>':tag('Полный расчёт'))+'<div class="price">'+(quote.sum===null?bagMoney(quote.count*offer.unit)+' + доставка':bagMoney(quote.sum))+'</div>'+
+ kv('За пакет',bagMoney(offer.unit))+kv('Доставка',offer.freight===null?'Уточняется':bagMoney(offer.freight))+kv('Получение',safe(offer.arrival))+'<p>'+safe(offer.stock)+'</p>'+
+ (quote.sum===null?link('bag-clarify','Посмотреть уточнение'):'<button data-choose="'+i+'">Проверить условия</button>'))];
+ })));
+page(0,'bag-clarify','Уточнение предложения','PK–0200 / Пакетное бюро',()=>card('Что нужно подтвердить','<blockquote>Предлагаем бумагу 120 г/м². Доставку посчитаем отдельно.</blockquote>'+kv('Требуемая нагрузка',safe(bag.weight))+field('Вопрос типографии','Выдержит ли пакет вес подарка? Уточните полную цену и дату доставки.')+link('bag-compare','К сравнению')));
+page(0,'bag-choice','Проверить условия заказа','PK–0200 / Выбор типографии',()=>{
+ const h=snapshot(chosen);
+ return columns(card(safe(h.name),kv('Тираж',h.count+' шт.')+kv('К оплате с доставкой',bagMoney(h.sum))+kv('Материал',safe(h.stock))),
+ card('Дата и место получения',kv('Запрошено',safe(h.due))+kv('Предложено',safe(h.arrival))+kv('Адрес',safe(h.place))+
+ '<label><input id="accept-date" type="checkbox"> Принимаю получение '+safe(h.arrival)+'</label><button id="place-bag" disabled>Разместить заказ</button>'));
+});
+page(0,'bag-history','Закупки компании','История / Выставочные материалы',()=>card('Пакеты с логотипом',table(['Заказ','Тираж','Исполнитель','Сумма','Действие'],[['PK–0200',historic().count+' шт.',safe(historic().name),bagMoney(historic().sum),link('bag-repeat','Повторить заказ')],...(repeatSubmitted?[['PK–0201',safe(repeatSubmitted.count)+' шт.',safe(repeatSubmitted.target),'Ожидает цены',link('bag-repeat-sent','Открыть')]]:[])])+
+ '<p>Предыдущие условия сохраняются в карточке PK–0200.</p>'));
+page(0,'bag-repeat','Повторить закупку пакетов','PK–0201 / На основе PK–0200',()=>{
+ const h=historic();
+ return columns(card('Предыдущая закупка',kv('Исполнитель',safe(h.name))+kv('Тираж',h.count+' шт.')+kv('Цена за весь заказ',bagMoney(h.sum))+kv('Дата получения',safe(h.arrival))+kv('Макет','Логотип.pdf')),
+ card('Новый запрос расчёта',repeatField('count','Новый тираж, шт.')+repeatField('date','Получить к дате')+repeatField('place','Место получения')+repeatField('file','Макет для расчёта')+
+ '<label>Получатели<select data-repeat="target">'+[h.name,'Подобрать несколько типографий'].map(t=>'<option '+(repeatData().target===t?'selected':'')+'>'+safe(t)+'</option>').join('')+'</select></label>'+
+ '<p>Размеры содержимого, нагрузка и нанесение перенесены. Исполнитель подтвердит актуальные цену и срок.</p><button id="repeat-send">Запросить новую цену</button><p id="repeat-error" role="status"></p>'));
+});
+page(0,'bag-repeat-sent','Повторный запрос подготовлен','PK–0201 / Новая закупка',()=>{
+ const d=repeatSubmitted||repeatData();
+ return card('Пакеты с логотипом',tag('Ожидает расчёта')+kv('Тираж',safe(d.count)+' шт.')+kv('Получатели',safe(d.target))+kv('Получение',safe(d.date)+' · '+safe(d.place))+kv('Макет',safe(d.file))+kv('Цена','Запрошена заново')+link('bag-history','Вернуться к истории'));
+});
+document.addEventListener('change',e=>{
+ if(e.target.dataset.extra!==undefined)invited[Number(e.target.dataset.extra)]=e.target.checked;
+ if(e.target.id==='accept-date')document.getElementById('place-bag').disabled=!e.target.checked;
+ if(e.target.dataset.repeat)repeatData()[e.target.dataset.repeat]=e.target.value;
+});
+document.addEventListener('input',e=>{if(e.target.dataset.repeat)repeatData()[e.target.dataset.repeat]=e.target.value});
+document.addEventListener('click',e=>{
+ if(e.target.dataset.choose!==undefined){chosen=Number(e.target.dataset.choose);location.hash='bag-choice'}
+ if(e.target.id==='place-bag' && document.getElementById('accept-date').checked){ordered=snapshot(chosen);repeatDraft=null;repeatSubmitted=null;location.hash='bag-history'}
+ if(e.target.id==='repeat-send'){
+  const d=repeatData();
+  if(!/^[1-9]\d*$/.test(d.count.trim())||!d.date.trim()||!d.place.trim()||!d.file.trim()){
+   document.getElementById('repeat-error').textContent='Проверьте тираж, дату, место и название макета.';return;
+  }
+  repeatSubmitted={...d};location.hash='bag-repeat-sent';
+ }
+});
+
 const startIndex=pages.findIndex(p=>p.id==='start');
 pages.unshift(...pages.splice(startIndex));
 document.addEventListener('input',event=>{
