@@ -46,6 +46,43 @@ page(2,'rules','Каталог и правила опроса','Площадка
 page(2,'metrics','Аналитика площадки','Пилот / Март · пример данных',()=>columns(card('Клиенты',kv('Поступило запросов','40')+kv('Получили цену вовремя','29 из 40')+kv('Вернулись повторно','6 компаний')),card('Типографии',kv('Рассмотрено приглашений','75')+kv('Расчёт без новых вопросов','51 из 75')+kv('Платные продления','4 из 7')))+card('Причины потерь',table(['Причина','Случаи'],[['Не хватило параметров ТЗ','8'],['Не подошёл срок','5'],['Нужная операция отсутствует','3']])) );
 page(3,'integrations','Возможные интеграции','После пилота / Варианты для обсуждения',()=>card('Внешние сервисы',table(['Возможность','Где появится в интерфейсе'],[['Калькулятор PrintRobot','Расчёт цены из параметров ТЗ'],['CRM, МИС, 1С и ЭДО','Передача согласованного заказа и документов'],['Доставка и оплата','Отгрузки, трек и статус оплаты'],['Загрузка оборудования','Свободная дата производства'],['Брендирование и рефералы','Кабинет агентства и источник приглашения'],['Почта, телефон и мессенджеры','История обращений в одной заявке']])) );
 
+
+const bag = {
+  brief:'Нужны 200 бумажных пакетов с нашим логотипом, как на фото. Раздаём подарки на выставке в Казани 15 марта.',
+  email:'anna@example.com', count:'200', contents:'Коробка 240 × 160 × 80 мм', weight:'1 кг',
+  print:'Логотип в один цвет с одной стороны', material:'Предложит типография', place:'Казань, доставка на стенд',
+  due:'14 марта', stock:'Крафт 140 г/м², усиленное дно, крученые ручки', unit:'165', shipping:'1 200', arrival:'13 марта'
+};
+const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const edit=(key,label)=>'<label>'+label+'<input data-bag="'+key+'" value="'+safe(bag[key])+'"></label>';
+const refs=()=>file('Пакет-образец.jpg','Фото от клиента · демоданные','Образец')+file('Логотип.pdf','Векторный файл · демоданные','Нанесение');
+const handoff=()=>kv('Тираж',safe(bag.count)+' шт.')+kv('Что должно поместиться',safe(bag.contents))+kv('Вес одного подарка',safe(bag.weight))+kv('Нанесение',safe(bag.print))+kv('Материал и конструкция',safe(bag.material))+kv('Где и когда получить',safe(bag.place)+' · '+safe(bag.due));
+const bagMoney=n=>Number.isFinite(n)?n.toLocaleString('ru-RU')+' ₽':'уточняется';
+const amount=k=>Number(bag[k].replace(/\s/g,'').replace(',','.'));
+const total=()=>bagMoney(amount('unit')*amount('count')+amount('shipping'));
+page(0,'start','Найдите типографию для своего заказа','Печать на заказ',()=>columns(
+ card('Что нужно изготовить?','<label>Описание заказа<textarea data-bag="brief">'+safe(bag.brief)+'</textarea></label>'+refs()+edit('email','Куда прислать ответ')+link('bag-chat','Уточнить заказ')),
+ card('Как вы получите расчёт','<ol><li>Опишите задачу и приложите образец.</li><li>Проверьте параметры вместе с помощником.</li><li>Подтвердите получателя. Типография ответит ценой и сроком.</li></ol><p>Ответ появится в карточке запроса. Для связи используем указанную почту.</p>')));
+page(0,'bag-chat','Уточним детали пакета','PK–0200 / Подготовка задания',()=>columns(
+ card('Помощник по заказу','<blockquote>'+safe(bag.brief)+'</blockquote><p><strong>Что положите внутрь и сколько весит один подарок?</strong></p>'+edit('contents','Содержимое и размеры')+edit('weight','Вес')+'<p><strong>Когда пакеты должны быть у вас на руках?</strong></p>'+edit('due','Дата получения')+edit('place','Место получения')),
+ card('Черновик задания',edit('count','Тираж, шт.')+edit('print','Как нанести логотип')+edit('material','Кто выбирает материал и конструкцию')+'<p class="alert">Размеры относятся к содержимому. Готовый размер пакета предложит исполнитель.</p>'+link('bag-review','Проверить ТЗ и получателя'))));
+page(0,'bag-review','Проверьте задание перед отправкой','PK–0200 / Заказчик',()=>columns(
+ card('Бумажные пакеты',handoff()),
+ card('Получатель · Бумажная мастерская','<p>Производит бумажные пакеты с нанесением. Менеджер подтвердит нагрузку и срок получения.</p>'+refs()+kv('Контакт заказчика',safe(bag.email))+link('bag-manager','Подтвердить и посмотреть входящий запрос'))));
+page(1,'bag-manager','Расчёт бумажных пакетов','Бумажная мастерская / Входящий PK–0200',()=>columns(
+ card('Задание заказчика',handoff()+refs()+'<details><summary>Исходное обращение</summary><p>'+safe(bag.brief)+'</p></details>'),
+ card('Предложение типографии',edit('stock','Предлагаемые материалы и ручки')+edit('unit','Цена за пакет, ₽')+edit('shipping','Доставка за весь тираж, ₽')+edit('arrival','Дата получения')+'<p>Итого с доставкой</p><div class="price" id="bag-total">'+total()+'</div>'+link('bag-answer','Посмотреть ответ глазами клиента'))));
+page(0,'bag-answer','Предложение получено','PK–0200 / Кабинет заказчика',()=>card('Бумажная мастерская','<div class="price">'+total()+'</div>'+kv('Тираж',safe(bag.count)+' шт.')+kv('Материал и конструкция',safe(bag.stock))+kv('Цена за единицу',safe(bag.unit)+' ₽')+kv('Доставка',safe(bag.shipping)+' ₽')+kv('Получение',safe(bag.arrival)+' · '+safe(bag.place))+link('bag-review','Сверить с заданием')));
+const startIndex=pages.findIndex(p=>p.id==='start');
+pages.unshift(...pages.splice(startIndex));
+document.addEventListener('input',event=>{
+  const key=event.target.dataset.bag;
+  if(!Object.hasOwn(bag,key))return;
+  bag[key]=event.target.value;
+  const output=document.getElementById('bag-total');
+  if(output)output.textContent=total();
+});
+
 const el=id=>document.getElementById(id);
 function draw(){
  const current=pages.find(p=>p.id===location.hash.slice(1))||pages[0];
