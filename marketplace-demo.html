@@ -1017,10 +1017,71 @@ function renderOrders() {
     '<h3>История</h3><ul>'+work.history.map(e=>'<li>'+escapeText(e)+'</li>').join('')+'</ul>'+previous;
 }
 
+
+const libraryDialog = document.createElement('dialog');
+libraryDialog.style.cssText='max-width:min(760px,94vw);width:100%;border:1px solid var(--line);border-radius:12px;padding:24px';
+libraryDialog.setAttribute('aria-labelledby','library-title');
+libraryDialog.innerHTML='<h2 id="library-title">Библиотека макетов</h2><label>Номер заявки или имя файла<input id="library-query" type="search" placeholder="Например, визитки"></label><p id="library-info" role="status"></p><div id="library-results"></div><button id="library-close" class="quiet">Закрыть</button>';
+document.body.append(libraryDialog);
+let libraryRows=[];
+function rowsForRecord(record, state) {
+  const versions = [
+    ...(record.files || []).map(file=>({file,version:1})),
+    ...(state?.revisions || []).map(revision=>({file:revision.file,version:revision.version}))
+  ];
+  return versions.filter(row=>row.file instanceof Blob).map(row=>({
+    ...row, request:record.id, name:row.file.name || 'Макет',
+    approved:row.version===state?.approvedVersion
+  }));
+}
+function paintLibrary(){
+  const query=byId('library-query').value.trim().toLocaleLowerCase('ru');
+  const results=libraryRows.filter(row=>(row.name+' '+row.request).toLocaleLowerCase('ru').includes(query));
+  byId('library-info').textContent=results.length ? 'Найдено файлов: '+results.length : 'Файлов по запросу пока нет.';
+  byId('library-results').replaceChildren(...results.map(row=>{
+    const article=node('article','');
+    article.append(node('h3',row.name),node('p',row.request+' · версия '+row.version+(row.approved?' · утверждена в печать':'')));
+    const download=node('button','Скачать файл');
+    download.type='button';
+    download.onclick=()=>{
+      const link=document.createElement('a');
+      const url=URL.createObjectURL(row.file);
+      link.href=url;
+      link.download=row.name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+    };
+    article.append(download);
+    return article;
+  }));
+}
+async function openFileLibrary(){
+  libraryDialog.showModal();
+  libraryRows=[];
+  byId('library-results').replaceChildren();
+  byId('library-info').textContent='Загружаем файлы…';
+  byId('library-query').value='';
+  byId('library-query').focus();
+  try {
+    const keys=await transact('readonly',store=>store.getAllKeys());
+    const all=await Promise.all(keys.filter(k=>k==='receipt'||String(k).endsWith('-record')).map(k=>transact('readonly',store=>store.get(k))));
+    const records=[...new Map(all.filter(Boolean).map(r=>[r.id,r])).values()];
+    const groups=await Promise.all(records.map(async record=>rowsForRecord(record,await transact('readonly',store=>store.get(record.id+'-workspace')))));
+    libraryRows=groups.flat();
+    paintLibrary();
+  } catch {
+    byId('library-info').textContent='Не удалось загрузить файлы. Закройте окно и повторите попытку.';
+  }
+}
+byId('library-query').oninput=paintLibrary;
+byId('library-close').onclick=()=>libraryDialog.close();
+
 function renderWorkFiles() {
   const locked = !work.orders.length || work.orders.some(part=>!['Подтверждён','В производстве','Готов','Передан в доставку','Получен'].includes(part.status));
   const inProduction = work.orders.some(part=>['В производстве','Готов','Передан в доставку','Получен'].includes(part.status));
-  return '<article><h3>Комплект макетов · версия '+work.fileVersion+'</h3><p>'+escapeText(work.revisions.at(-1)?.name ||
+  return action('library','Библиотека всех макетов',true)+'<article><h3>Комплект макетов · версия '+work.fileVersion+'</h3><p>'+escapeText(work.revisions.at(-1)?.name ||
     activeRecord.files.map(f=>f.name).join(', ') || 'Макеты ожидаются')+'</p><p>'+(
     work.approvedVersion===work.fileVersion?'Утверждён в печать':work.approvalRequested?'Передан коллеге на согласование':'Ожидает согласования')+'</p>'+
     (!locked&&!inProduction ? '<div class="actions">'+action('ask-approval','Отметить передачу коллеге',true)+
@@ -1178,6 +1239,7 @@ workspace.onclick = event => {
   if (!id || pageSaving) return;
   const [kind,...args] = id.split(':');
   const arg = args.join(':');
+  if (kind==='library') {openFileLibrary();return;}
   if (kind==='go') {route=arg; byId('work-note').textContent=''; renderWork(true); return;}
   if (kind==='choose') {
     const option=visibleOptions[Number(arg)];
